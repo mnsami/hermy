@@ -253,6 +253,7 @@ tiers:                       # model per difficulty, per agent; start picks one 
   claude: {low: haiku, medium: sonnet, high: opus}
 review_block: high           # optional; critical | high | medium | low (default high)
 review_rounds: 3             # optional; 1-5 (default 3)
+max_in_progress: 3           # optional; issues claimed at once on this machine (default: no limit)
 ```
 
 - `worktree` is `git` (`git worktree add`, the default) or `jj` (`jj workspace add`, colocating the repo on first use).
