@@ -36,7 +36,7 @@ A `git_dir:` line in place of that → stop and show that line as it is.
 - `tiers.claude`: the model per difficulty for one agent, as `{low: <model>, medium: <model>, high: <model>}`, in names that agent accepts; for `claude` each is `haiku`, `sonnet`, `opus` or `fable`, the aliases start can pass to its agents. All three levels are required. Other agents get their own line (`tiers.codex`, `tiers.gemini`, …); add one when a teammate uses another agent.
 - `review_block`: `critical`, `high`, `medium` or `low`. Optional; absent means `high`. Findings at or above it block: start fixes them in every review round but the last allowed one, then hands the rest to the user.
 - `review_rounds`: a whole number from 1 to 5. Optional; absent means `3`.
-- `max_in_progress`: a whole number from 1. Optional, so it can be removed; absent means no limit. `start` refuses a new issue while that many are claimed on this machine: claims are local, so another machine's do not count.
+- `max_in_progress`: a whole number from 1. Optional, so it can be removed; absent means no limit. `start` refuses a new issue while that many are claimed in this clone: claims are locks under `.git/hermy`, so another clone's or machine's do not count.
 
 ## Steps
 

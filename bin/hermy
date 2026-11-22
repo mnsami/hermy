@@ -603,8 +603,9 @@ mine() { [ "$sid" = "$me" ] || { [ -n "$pid" ] && [ "$pid" = "${HERMY_PID-}" ] &
 owner() { own=$(cat "$root/.git/hermy/$1/owner" 2>/dev/null); read -r sid pid _ start tk _ <<<"$own"; [[ $tk =~ ^t[0-9]+$ ]] || tk=; }
 # Issue $1's owner as status names it, into o: me (mine), another session's
 # id with (running) or (gone) by its pid (alive), or unknown for a marker
-# from before locks or an owner line that names no session.
-whose() { owner "$1"; if [ -z "$sid" ]; then o=unknown; elif mine; then o=me; elif alive "$pid" "$start" "$tk"; then o="$sid (running)"; else o="$sid (gone)"; fi; }
+# from before locks or an owner line that names no session. The id is
+# printed without its control characters; mine compares it as written.
+whose() { owner "$1"; if [ -z "$sid" ]; then o=unknown; elif mine; then o=me; elif alive "$pid" "$start" "$tk"; then o="${sid//[[:cntrl:]]/} (running)"; else o="${sid//[[:cntrl:]]/} (gone)"; fi; }
 # max_in_progress, read as review_rounds is (not a positive whole number:
 # no limit): a claim of $issue, which has none here yet, is refused once
 # the claims here (locks and markers from before locks, as left counts
@@ -612,18 +613,21 @@ whose() { owner "$1"; if [ -z "$sid" ]; then o=unknown; elif mine; then o=me; el
 # end no claim without one; a gone owner's too, until dropped or swept)
 # reach it, naming each with its owner. A re-claim, a --take or a resume,
 # its lock and worktree there, adds none; a lock whose worktree is gone,
-# which create would make again, counts as a new claim.
-# ponytail: per machine, and counted before the lock is made: another
-# machine's claims reach this one only through the tracker's label, which
-# hermy never reads, and two claims racing for the last slot both win.
-# Upgrade path: count the tracker's in-progress issues in the skill.
+# which create would make again, counts as a new claim, and so does a
+# --take of a lock with no owner line (a claim in flight), which claim
+# runs this for with $1 set, that lock not counted.
+# ponytail: per clone (.git/hermy), and counted before the lock is made:
+# another clone's or machine's claims reach this one only through the
+# tracker's label, which hermy never reads, and two claims racing for the
+# last slot both win. Upgrade path: count the tracker's in-progress issues
+# in the skill.
 limit() {
   local cap r n o l="" c=0 me=${HERMY_SESSION-} own sid pid start tk
   cap=$(cfg max_in_progress); cap=${cap#"${cap%%[!0]*}"}
   case "$cap" in ''|*[!0-9]*) return 0 ;; esac; [ "${#cap}" -le 9 ] || return 0
-  { [ -e ".git/hermy/$issue" ] || [ -L ".git/hermy/$issue" ]; } && [ -d "$wt" ] && return 0
+  [ -n "${1-}" ] || { { [ -e ".git/hermy/$issue" ] || [ -L ".git/hermy/$issue" ]; } && [ -d "$wt" ] && return 0; }
   for r in .git/hermy/*; do
-    n=${r##*/}; case "$n" in swept|*[!A-Za-z0-9_-]*) continue ;; esac
+    n=${r##*/}; case "$n" in swept|"$issue"|*[!A-Za-z0-9_-]*) continue ;; esac
     { [ -e "$r" ] || [ -L "$r" ]; } && [ -d ".worktrees/$n" ] || continue
     whose "$n"; c=$((c + 1)); l="$l${l:+; }$n, owner $o"
   done
@@ -2475,6 +2479,7 @@ case "$cmd" in
       if [ ! -s "$lock/owner" ]; then
         # A claim in flight, or one that died between its mkdir and its owner line.
         [ "${3-}" = --take ] || die "issue $issue is being claimed right now, or that claim died halfway: retry, or take it over with bash \"$0\" claim $issue --take"
+        limit take
       # A re-claim: the lock then names this session's current id and pid
       # (/clear changes the one, --resume the other); $own stays, for the trap.
       elif mine; then again=1

@@ -40,7 +40,7 @@ tiers:                       # model per difficulty, per agent; start picks one 
   claude: {low: haiku, medium: sonnet, high: opus}
 review_block: high           # optional; critical | high | medium | low (default high); findings at or above it block: start fixes them in every review round but the last allowed one, then hands the rest to the user
 review_rounds: 3             # optional; 1-5 (default 3); review rounds before start hands the rest to the user
-max_in_progress: 3           # optional; a whole number from 1 (default: no limit); start refuses a new issue while that many are claimed on this machine
+max_in_progress: 3           # optional; a whole number from 1 (default: no limit); start refuses a new issue while that many are claimed in this clone (.git/hermy)
 ```
 
 ## Wizard

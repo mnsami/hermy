@@ -1100,6 +1100,22 @@ t 0 "max_in_progress: a lock with no worktree does not count" run claim 3
 t 1 "max_in_progress: and create of its issue, at the limit, is refused as a new claim" run create 4 feat/4-x
 t 1 "max_in_progress: making no worktree for it" test -e .worktrees/4
 rm -r .git/hermy/3 .git/hermy/4; rmdir .worktrees/2 .worktrees/3; cp "$tmp/conf.mip" .hermy.yml
+# A --take of a claim in flight (a lock with no owner line) is a new claim:
+# held to the limit, that lock not counted, and left as it was when refused.
+echo 'max_in_progress: 1' >> .hermy.yml; mkdir .git/hermy/2 .worktrees/2
+t 1 "max_in_progress: a take of a claim in flight at the limit is refused" run claim 2 --take
+t 0 "max_in_progress: with the limit message" says 'max_in_progress (1).*1, owner me' run claim 2 --take
+t 0 "max_in_progress: leaving that lock as it was" test -z "$(ls -A .git/hermy/2 2>&1)"
+cp "$tmp/conf.mip" .hermy.yml; echo 'max_in_progress: 2' >> .hermy.yml
+t 0 "max_in_progress: 2 lets that take through" run claim 2 --take
+t 0 "max_in_progress: the lock then names the taker" holds "sess-a $$" .git/hermy/2/owner
+# An owner's session id is printed without its control characters, by status
+# and the refusal alike; the same session id still re-claims as its own.
+printf 'sess-\033e\r %s\n' "$(sh -c 'echo $$')" > .git/hermy/2/owner; mkdir .worktrees/3 # that shell has exited
+t 0 "status prints an owner's session id without its control characters" says '2=sess-e (gone)' run status
+t 0 "max_in_progress: and so does its refusal" says '2, owner sess-e (gone)' run claim 3
+t 0 "the same session id re-claims as its own" says 'already by this session' as $'sess-\033e\r' 1 claim 2
+rm -r .git/hermy/2; rmdir .worktrees/2 .worktrees/3; cp "$tmp/conf.mip" .hermy.yml
 t 0 "guard allows the owner's edit" guard "$repo/.worktrees/1/a.txt"
 ln -s ../../.hermy.yml .worktrees/1/cfg; ln .hermy.yml .worktrees/1/hard
 t 0 "guard asks on .hermy.yml through a symlink in the owner's worktree" asks "$repo/.worktrees/1/cfg"
