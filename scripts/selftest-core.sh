@@ -1095,7 +1095,11 @@ t 0 "max_in_progress: 2 with one claim lets a second through" run claim 2
 echo "sess-d $(sh -c 'echo $$')" > .git/hermy/2/owner; mkdir .worktrees/3 # that shell has exited
 t 1 "max_in_progress: a claim whose owner is gone still counts" run claim 3
 t 0 "max_in_progress: named as gone" says '2, owner sess-d (gone)' run claim 3
-rm -r .git/hermy/2; rmdir .worktrees/2 .worktrees/3; cp "$tmp/conf.mip" .hermy.yml
+rm -r .git/hermy/2; mkdir .git/hermy/4 # a lock whose worktree is gone, which drop and sweep cannot end
+t 0 "max_in_progress: a lock with no worktree does not count" run claim 3
+t 1 "max_in_progress: and create of its issue, at the limit, is refused as a new claim" run create 4 feat/4-x
+t 1 "max_in_progress: making no worktree for it" test -e .worktrees/4
+rm -r .git/hermy/3 .git/hermy/4; rmdir .worktrees/2 .worktrees/3; cp "$tmp/conf.mip" .hermy.yml
 t 0 "guard allows the owner's edit" guard "$repo/.worktrees/1/a.txt"
 ln -s ../../.hermy.yml .worktrees/1/cfg; ln .hermy.yml .worktrees/1/hard
 t 0 "guard asks on .hermy.yml through a symlink in the owner's worktree" asks "$repo/.worktrees/1/cfg"

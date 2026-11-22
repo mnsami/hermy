@@ -608,8 +608,11 @@ whose() { owner "$1"; if [ -z "$sid" ]; then o=unknown; elif mine; then o=me; el
 # max_in_progress, read as review_rounds is (not a positive whole number:
 # no limit): a claim of $issue, which has none here yet, is refused once
 # the claims here (locks and markers from before locks, as left counts
-# them; a gone owner's too, until dropped or swept) reach it, naming each
-# with its owner. A re-claim, a --take or a resume adds none.
+# them, each with its worktree, as status lists them, since drop and sweep
+# end no claim without one; a gone owner's too, until dropped or swept)
+# reach it, naming each with its owner. A re-claim, a --take or a resume,
+# its lock and worktree there, adds none; a lock whose worktree is gone,
+# which create would make again, counts as a new claim.
 # ponytail: per machine, and counted before the lock is made: another
 # machine's claims reach this one only through the tracker's label, which
 # hermy never reads, and two claims racing for the last slot both win.
@@ -618,10 +621,10 @@ limit() {
   local cap r n o l="" c=0 me=${HERMY_SESSION-} own sid pid start tk
   cap=$(cfg max_in_progress); cap=${cap#"${cap%%[!0]*}"}
   case "$cap" in ''|*[!0-9]*) return 0 ;; esac; [ "${#cap}" -le 9 ] || return 0
-  [ ! -e ".git/hermy/$issue" ] && [ ! -L ".git/hermy/$issue" ] || return 0
+  { [ -e ".git/hermy/$issue" ] || [ -L ".git/hermy/$issue" ]; } && [ -d "$wt" ] && return 0
   for r in .git/hermy/*; do
     n=${r##*/}; case "$n" in swept|*[!A-Za-z0-9_-]*) continue ;; esac
-    { [ -e "$r" ] || [ -L "$r" ]; } || continue
+    { [ -e "$r" ] || [ -L "$r" ]; } && [ -d ".worktrees/$n" ] || continue
     whose "$n"; c=$((c + 1)); l="$l${l:+; }$n, owner $o"
   done
   [ "$c" -lt "$cap" ] || die "issue $issue would be past max_in_progress ($cap), with $c claimed here: $l. Ship or drop one of them, or raise max_in_progress with /hermy:config, then run /hermy:start $issue again."
