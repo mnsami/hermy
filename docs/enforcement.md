@@ -444,6 +444,9 @@ or a symlink in that directory's place, as it does for its own directory.
     So does the first one after upgrading from a hermy whose hooks ran its versioned directory.
     Under jj, the first `/hermy:start` of each issue stops the same way, since jj keeps the workspace's
     `snapshot.auto-track` setting outside the project.
+  - A rerun on an existing worktree neither copies the `.worktreeinclude` files nor runs the config's `setup` again.
+  - Under jj, `setup` runs with auto-track off. A repo or workspace config that names auto-track overrides that.
+  - `bin/hermy` sets no timeout on `setup`. The only bound is the 10-minute Bash timeout the `start` skill passes.
 - **Needs:** a `bash`, `git` and `sed` on the hooks' `PATH`, found past every entry that is relative
   or inside the repository. The old hook gets `PATH` as git gave it.
 
