@@ -68,7 +68,7 @@ No adapter is built before the M6 spike (#40) reports; the M4 spikes (#30, the C
 
 ### M5 · Parallel-convenient
 - #35 next --parallel N: pick issues that can safely run side by side
-- #36 Refresh sibling worktrees after a PR merges
+- #36 Refresh sibling worktrees after a PR merges (done)
 - #37 Worktree setup: a setup command, .worktreeinclude and port offsets (done)
 - #38 max_in_progress: limit how many issues can be in flight
 - #39 Ownership for subagents and agent teams
