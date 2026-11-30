@@ -152,7 +152,7 @@ Results go in this document and the PR. The probe and script stay outside the re
 
 Worst case, timed through the launcher on macOS, bash 5 (host-independent):
 
-- `snap` on a main checkout of 200,000 untracked files: 20 s, its budget, then the command runs unchecked with a note; `trip` refuses it (exit 2) in 0 s with the `block` reason. Inside `snap`'s 60 s timeout.
+- `snap` on a main checkout of 200,000 untracked files: 20 s, its budget, then the command runs unchecked with a note; `trip` refuses it (exit 2) in 0 s with its report on stderr and no `block` line, since `snap`'s note already told the model. Inside `snap`'s 60 s timeout.
 - `guard` on an `apply_patch` of 64 paths that all pass: 5.7 s; one path: 0.16 s. Inside its 10 s timeout; past 8 s the guard refuses before the next path.
 
 ## Calls made by the designer (check these)

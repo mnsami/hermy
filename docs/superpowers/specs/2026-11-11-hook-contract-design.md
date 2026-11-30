@@ -104,8 +104,8 @@ hook started, before the next path, in both modes; each path's run gets the
 seconds left less one (`HERMY_GUARD_BUDGET`, which lowers the 8 s and which
 the Claude shim unsets when inherited), since `SECONDS` counts whole
 wall-clock seconds and each side may read up to one short, so the whole ends
-about 9 s in, inside the guard's 10 s timeout. A path's run takes a tenth to a fifth of a second, so a patch
-of more than some forty paths is refused under the 64 cap and must be split.
+about 9 s in, inside the guard's 10 s timeout. Measured through the launcher on macOS under bash 5, 64 paths that all pass take 5.7 s and one 0.16 s, so a slower or loaded
+machine refuses a patch the 64 cap allows, which must then be split.
 
 ### Verdict: the core prints at most one neutral line on stdout
 

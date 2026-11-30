@@ -114,8 +114,10 @@ On Copilot CLI:
   - a FIFO a command plants at a snapshot record's name, which holds the shell check past its 60 seconds. The command
     runs, and the tripwire then reports its snapshot lost;
   - git waiting on a FIFO the hooks do not check before their first git call: a file a git config includes,
-    `config.worktree`, the admin dir of a linked worktree the session opened in, or a `HEAD` in a directory without a
-    `.git` between where the session opened and the main checkout.
+    `config.worktree`, the admin dir of a linked worktree the session opened in, or, in a directory between where the session
+    opened and the main checkout that has no `.git` or whose `.git` is a directory git does not take, a `HEAD`, a
+    `commondir` once its `HEAD` reads as a ref, or a `config` once `objects` and `refs` are there too (git tests it as
+    a bare repository).
 - A FIFO at a `.git`'s own `HEAD`, `commondir` or `config` on the way up from where the session opened, or at the
   common dir's `config`, is refused at once by every hook, on Claude Code too, before git runs. So is a `commondir`
   or `config` there over 16 MiB, which git would read whole.
@@ -157,6 +159,10 @@ On Copilot CLI:
   - Through a directory in another case, not made yet, on a disk that ignores case (`.github/Copilot/settings.json`).
     The edit guard refuses that as an edit in the main checkout, but under `guard: warn` it goes through, and
     nothing reports the file.
+- A worktree session's own `.github/copilot/settings.json` and `settings.local.json` (inferred from Copilot reading them
+  at the checkout's top level, not measured) are beyond the fingerprint, as a worktree's `.claude/settings*.json` is: an
+  edit there lies in a claimed worktree, which the guard lets through unasked, no fingerprint watches writes inside a
+  worktree, and `disableAllHooks` or `enabledPlugins` there turns that session's hooks off.
 - `--add-dir '<plugin dir>'`, which the skills need, lets Copilot's tools write the plugin's install, where the hooks
   run from. The edit guard refuses an edit there. A shell command can still rewrite it, unseen, and turn off every
   hook after it.
