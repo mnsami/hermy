@@ -13,7 +13,7 @@ Each phase below is a [GitHub milestone](https://github.com/mnsami/hermy/milesto
 | Layer | Role | Works with any agent? |
 | --- | --- | --- |
 | Agent hook adapters | Default. Block early, with instructions; `hermy doctor` reports each agent's protection level | Per agent |
-| Git hooks + branch protection | The floor: nothing is committed or pushed to the default branch outside the workflow | Yes (git hooks not under jj, which doesn't run them; the push refusal in the shell hook covers `jj git push` too) |
+| Git hooks + branch protection | The floor: nothing is committed or pushed to the default branch outside the workflow | Yes (git hooks don't run under jj, and no local layer refuses a push there, so branch protection is the floor) |
 | PR check (GitHub Action) | Always on. Fails a PR that isn't linked to a claimed, in-progress issue. Keyed on the issue link, not the branch name, so cloud agents' own branches pass | Yes, including cloud agents |
 | Strict mode | Opt-in. Each agent's sandbox can only write to its issue's worktree | Yes |
 
@@ -58,16 +58,16 @@ Enforcement every agent gets.
 - #14 Make git the default worktree tool, keep jj opt-in
 
 ### M4 · Agent adapters
-No adapter is built before the M6 spike (#40) reports; the M4 spikes (#30, the Copilot spike) run alongside. One plugin per agent, each carrying the same skills, briefs and `bin/hermy`; what differs is the manifest, the hook registration and a shim mapping the host's hook payload to the core's host-neutral contract (#278). Until a host's shim lands, the hooks run on Claude Code only.
+No adapter is built before the M6 spike (#40) reports; the M4 spikes (#30, the Copilot spike) run alongside. One plugin per agent, each carrying the same skills, briefs and `bin/hermy`; what differs is the manifest, the hook registration and a shim mapping the host's hook payload to the core's host-neutral contract (#278). The hooks run on Claude Code and Copilot CLI (#33), the hosts whose shims have landed.
 - #30 Spike: build agent adapters on an existing cross-agent hook layer
 - #31 Codex adapter: `.codex-plugin/plugin.json` with PreToolUse hooks
 - #32 Cursor adapter: a Cursor plugin; whether its pre-edit hook can block is unconfirmed, not known to be absent
-- #33 Copilot CLI adapter: loads the plugin's skills but drops the `args` of the exec form in `hooks/hooks.json` (so no hook guardrail runs) and expands nothing in skill bodies, so it needs its own hook manifest and shim
+- #33 Copilot CLI adapter: `.github/plugin/plugin.json` names `hooks/copilot.json`, which runs the same `guard`, `snap` and `trip` argv as `hooks/hooks.json` through the same shim (`scripts/issue.sh`), and the skills run through their fallback lines (done)
 - #150 Google adapter: Gemini CLI or Antigravity CLI, a spike picks; Gemini CLI's is an extension (`gemini-extension.json`) with BeforeTool hooks
 - #34 hermy doctor: prerequisites and per-agent enforcement level
 
 ### M5 · Parallel-convenient
-- #35 next --parallel N: pick issues that can safely run side by side
+- #35 next --parallel N: pick issues that can safely run side by side (done)
 - #36 Refresh sibling worktrees after a PR merges (done)
 - #37 Worktree setup: a setup command, .worktreeinclude and port offsets (done)
 - #38 max_in_progress: limit how many issues can be in flight
