@@ -58,7 +58,7 @@ Enforcement every agent gets.
 - #14 Make git the default worktree tool, keep jj opt-in
 
 ### M4 · Agent adapters
-No adapter is built before the M6 spike (#40) reports; the M4 spikes (#30, the Copilot spike) run alongside. One plugin per agent, each carrying the same skills, briefs and `bin/hermy`; what differs is the manifest, the hook registration and a shim mapping the host's hook payload to the core's host-neutral contract (#278). The hooks run on Claude Code and Copilot CLI (#33), the hosts whose shims have landed.
+No new adapter is built before the M6 spike (#40) reports; the M4 spikes (#30, the Copilot spike) run alongside. One plugin per agent, each carrying the same skills, briefs and `bin/hermy`; what differs is the manifest, the hook registration and a shim mapping the host's hook payload to the core's host-neutral contract (#278). The hooks run on Claude Code and Copilot CLI (#33), the hosts whose shims have landed.
 - #30 Spike: build agent adapters on an existing cross-agent hook layer
 - #31 Codex adapter: `.codex-plugin/plugin.json` with PreToolUse hooks
 - #32 Cursor adapter: a Cursor plugin; whether its pre-edit hook can block is unconfirmed, not known to be absent
