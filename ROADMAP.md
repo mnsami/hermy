@@ -32,7 +32,7 @@ Bugs in the current release.
 - #20 Guard lets edits under .claude/ through, including Claude Code's own worktrees
 
 ### M1 · Test window: parallel-safe on Claude Code
-Make parallel sessions safe on Claude Code, add the PR check, lower adoption friction, then test with real users. The go/no-go gate (#26) was waived by the owner on 2026-10-15: #26 closed GO without the test window. The stand-in is #283: three cold-user onboarding sessions on the M1.1 release (#284), run before M1.5 feature work and before any M4 adapter is built.
+Make parallel sessions safe on Claude Code, add the PR check, lower adoption friction, then test with real users. The go/no-go gate (#26) was waived by the owner on 2026-10-15: #26 closed GO without the test window. The stand-in is #283: three cold-user onboarding sessions on the M1.1 release (#284), run before M1.5 feature work and before any new M4 adapter is built.
 - #21 Make claims exclusive: an atomic lock owned by the claiming session
 - #22 Guard allows edits only in worktrees owned by the calling session
 - #23 next recommends issues another session already claimed
