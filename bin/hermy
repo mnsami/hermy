@@ -965,11 +965,17 @@ if [ "${1-}" = guard ]; then
   # The settings files HERMY_SETTINGS names (Copilot CLI's), where a write
   # can turn every hook off as the config can, and no prompt of the agent's
   # own holds an edit: asked about the same way, in both modes, wherever the
-  # edit lands on one (isat: by identity, or by its directory and case-folded
-  # name), through any link, a copy in a worktree a settings path links to
-  # included. After the refusals above, so an edit through a settings path,
-  # or a directory above it, linked into a .git, a .jj or the install is
-  # refused by both names, and a spelling the walks refuse is refused.
+  # edit lands on one that exists (isat: by identity, or by its directory and
+  # case-folded name), through any link, a copy in a claimed worktree a
+  # settings path links to included, or, for one not made yet, at its own path
+  # or in its directory once that exists. Not asked about: one created through a
+  # link while its directory does not resolve yet, one created through a
+  # case-variant directory not yet made, and one created through another
+  # spelling of the root (a firmlink, a bind mount) while its directory is not
+  # made yet, which isat compares neither by identity nor physically. After the refusals above, so an
+  # edit through a settings path, or a directory above it, linked into a
+  # .git, a .jj or the install is refused by both names, and a spelling the
+  # walks refuse is refused.
   for x in ${hst[@]+"${hst[@]}"}; do
     ! isat "$x" "$(printf %s "${x##*/}" | tr '[:upper:]' '[:lower:]')" || ask "$x" "Editing $x, the agent's settings for this project, can turn hermy's hooks off. Allow it only if you asked for this change."
   done
