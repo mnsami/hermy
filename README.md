@@ -114,7 +114,7 @@ copilot plugin install <path to a hermy checkout>
 
 Run these inside your project. Each skill also starts from plain language ("start issue 42", "ship it").
 1. `/hermy:onboard`: a wizard that writes `.hermy.yml`. Run it once per project.
-2. `/hermy:next`: recommends an issue to work on. `--parallel N` picks N free ones, skips blocked ones and lists them under `Blocked`, flags pairs likely to touch the same files and prints a `/hermy:start` line per pick.
+2. `/hermy:next`: recommends an issue to work on. `--parallel N` picks up to N free ones down the ranking, skips blocked ones and lists them under `Blocked` (GitLab: blockers are not read; check them by hand), flags pairs likely to touch the same files and prints a `/hermy:start` line per pick.
 3. `/hermy:start <issue>`: claims the issue, gives it a worktree, then plans, implements and reviews it with you.
 4. `/hermy:ship`: runs `verify`, pushes and opens the PR. Merge it. The next `/hermy:next` or `/hermy:start` cleans up.
 
@@ -142,7 +142,7 @@ flowchart TB
 | Skill | What it does |
 |---|---|
 | `/hermy:onboard` | Wizard that writes `.hermy.yml`, the PR check and an `AGENTS.md` block. Run once. |
-| `/hermy:next` | Recommends the next issue, skipping ones in progress, assigned to others or claimed here. With `--parallel N`, picks N free ones, lists blocked ones under `Blocked`, flags likely file overlaps and prints a `/hermy:start` line per pick. |
+| `/hermy:next` | Recommends the next issue, skipping ones in progress, assigned to others or claimed here. With `--parallel N`, picks up to N free ones down the ranking, lists blocked ones under `Blocked` (GitLab: blockers are not read; check them by hand), flags likely file overlaps and prints a `/hermy:start` line per pick. |
 | `/hermy:start <issue>` | Claims it (In Progress), makes `.worktrees/<issue>`, plans with you, implements, reviews. |
 | `/hermy:ship [issue]` | Runs `verify`, commits, pushes and opens the issue's PR. |
 | `/hermy:drop <issue>` | Gives a claimed issue up and keeps its branch. |

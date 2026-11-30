@@ -74,12 +74,12 @@ No new adapter is built before the M6 spike (#40) reports; the M4 spikes (#30) r
 - #39 Ownership for subagents and agent teams
 
 ### M6 · Strict mode
-The spike (#40) reports before any M4 adapter is built.
+The spike (#40) reports before any new M4 adapter is built.
 - #40 Strict mode: confine each agent to its issue's worktree with a sandbox
 
 ## Risks
 
 - **Maintenance.** Five agents' hook APIs are still changing. M4 starts with a spike on building on an existing cross-agent hook layer instead of maintaining five adapters here.
-- **Adoption is untested.** The M1 test window was waived (2026-10-15); #283's three cold-user sessions are the stand-in and run before any M4 adapter is built.
+- **Adoption is untested.** The M1 test window was waived (2026-10-15); #283's three cold-user sessions are the stand-in and run before any new M4 adapter is built.
 - **Platform absorption.** GitHub already enforces the remote half for its own cloud agent. hermy's value rests on the local, cross-vendor layer and on tracker semantics (exclusive claims, Jira, lifecycle cleanup).
 - **Orchestrators can grow a guard.** Autonomous board executors such as [super-board](https://github.com/EricTechPro/super-board) already have worktree-per-card, atomic assignee claims, merged-worktree cleanup and a Codex host, and could add interactive-session enforcement from above. The defence is the same: tracker breadth (Jira), the human-in-the-merge promise, and being the guard a factory runs on top of rather than a rival to it.
