@@ -13,7 +13,7 @@ Each phase below is a [GitHub milestone](https://github.com/mnsami/hermy/milesto
 | Layer | Role | Works with any agent? |
 | --- | --- | --- |
 | Agent hook adapters | Default. Block early, with instructions; `hermy doctor` reports each agent's protection level | Per agent |
-| Git hooks + branch protection | The floor: nothing is committed or pushed to the default branch outside the workflow | Yes (git hooks not under jj, which doesn't run them; the push refusal in the shell hook covers `jj git push` too) |
+| Git hooks + branch protection | The floor: nothing is committed or pushed to the default branch outside the workflow | Yes (git hooks don't run under jj, and no local layer refuses a push there, so branch protection is the floor) |
 | PR check (GitHub Action) | Always on. Fails a PR that isn't linked to a claimed, in-progress issue. Keyed on the issue link, not the branch name, so cloud agents' own branches pass | Yes, including cloud agents |
 | Strict mode | Opt-in. Each agent's sandbox can only write to its issue's worktree | Yes |
 
@@ -32,7 +32,7 @@ Bugs in the current release.
 - #20 Guard lets edits under .claude/ through, including Claude Code's own worktrees
 
 ### M1 · Test window: parallel-safe on Claude Code
-Make parallel sessions safe on Claude Code, add the PR check, lower adoption friction, then test with real users. The go/no-go gate (#26) was waived by the owner on 2026-10-15: #26 closed GO without the test window. The stand-in is #283: three cold-user onboarding sessions on the M1.1 release (#284), run before M1.5 feature work and before any M4 adapter is built.
+Make parallel sessions safe on Claude Code, add the PR check, lower adoption friction, then test with real users. The go/no-go gate (#26) was waived by the owner on 2026-10-15: #26 closed GO without the test window. The stand-in is #283: three cold-user onboarding sessions on the M1.1 release (#284), run before M1.5 feature work and before any new M4 adapter is built.
 - #21 Make claims exclusive: an atomic lock owned by the claiming session
 - #22 Guard allows edits only in worktrees owned by the calling session
 - #23 next recommends issues another session already claimed
@@ -58,28 +58,28 @@ Enforcement every agent gets.
 - #14 Make git the default worktree tool, keep jj opt-in
 
 ### M4 · Agent adapters
-No adapter is built before the M6 spike (#40) reports; the M4 spikes (#30, the Copilot spike) run alongside. One plugin per agent, each carrying the same skills, briefs and `bin/hermy`; what differs is the manifest, the hook registration and a shim mapping the host's hook payload to the core's host-neutral contract (#278). Until a host's shim lands, the hooks run on Claude Code only.
+No new adapter is built before the M6 spike (#40) reports; the M4 spikes (#30) run alongside. One plugin per agent, each carrying the same skills, briefs and `bin/hermy`; what differs is the manifest, the hook registration and a shim mapping the host's hook payload to the core's host-neutral contract (#278). The hooks run on Claude Code and Copilot CLI (#33), the hosts whose shims have landed.
 - #30 Spike: build agent adapters on an existing cross-agent hook layer
 - #31 Codex adapter: `.codex-plugin/plugin.json` with PreToolUse hooks
 - #32 Cursor adapter: a Cursor plugin; whether its pre-edit hook can block is unconfirmed, not known to be absent
-- #33 Copilot CLI adapter: loads the plugin's skills but drops the `args` of the exec form in `hooks/hooks.json` (so no hook guardrail runs) and expands nothing in skill bodies, so it needs its own hook manifest and shim
+- #33 Copilot CLI adapter: `.github/plugin/plugin.json` names `hooks/copilot.json`, which runs the same `guard`, `snap` and `trip` argv as `hooks/hooks.json` through the same shim (`scripts/issue.sh`), and the skills run through their fallback lines (done)
 - #150 Google adapter: Gemini CLI or Antigravity CLI, a spike picks; Gemini CLI's is an extension (`gemini-extension.json`) with BeforeTool hooks
 - #34 hermy doctor: prerequisites and per-agent enforcement level
 
 ### M5 · Parallel-convenient
-- #35 next --parallel N: pick issues that can safely run side by side
+- #35 next --parallel N: pick issues that can safely run side by side (done)
 - #36 Refresh sibling worktrees after a PR merges (done)
 - #37 Worktree setup: a setup command, .worktreeinclude and port offsets (done)
 - #38 max_in_progress: limit how many issues can be in flight
 - #39 Ownership for subagents and agent teams
 
 ### M6 · Strict mode
-The spike (#40) reports before any M4 adapter is built.
+The spike (#40) reports before any new M4 adapter is built.
 - #40 Strict mode: confine each agent to its issue's worktree with a sandbox
 
 ## Risks
 
 - **Maintenance.** Five agents' hook APIs are still changing. M4 starts with a spike on building on an existing cross-agent hook layer instead of maintaining five adapters here.
-- **Adoption is untested.** The M1 test window was waived (2026-10-15); #283's three cold-user sessions are the stand-in and run before any M4 adapter is built.
+- **Adoption is untested.** The M1 test window was waived (2026-10-15); #283's three cold-user sessions are the stand-in and run before any new M4 adapter is built.
 - **Platform absorption.** GitHub already enforces the remote half for its own cloud agent. hermy's value rests on the local, cross-vendor layer and on tracker semantics (exclusive claims, Jira, lifecycle cleanup).
 - **Orchestrators can grow a guard.** Autonomous board executors such as [super-board](https://github.com/EricTechPro/super-board) already have worktree-per-card, atomic assignee claims, merged-worktree cleanup and a Codex host, and could add interactive-session enforcement from above. The defence is the same: tracker breadth (Jira), the human-in-the-merge promise, and being the guard a factory runs on top of rather than a rival to it.
