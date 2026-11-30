@@ -560,12 +560,16 @@ The only ways out are writing the config back, or finishing leaving from your ow
 ## Worktree setup
 
 On a new worktree, `/hermy:start` copies the ignored files `.worktreeinclude` names from the main checkout.
+It copies plain files only, and only where the new worktree ignores them too and its branch holds nothing at the path.
+A file that fails these is skipped without a message.
 It then runs the config's `setup` once, with `HERMY_ISSUE` and `HERMY_PORT_OFFSET` set.
 A `setup` that fails stops `/hermy:start` and leaves the worktree as it is.
 
 - A rerun on an existing worktree neither copies the `.worktreeinclude` files nor runs `setup` again.
 - Under jj, `setup` runs with auto-track off. A repo or workspace config that names auto-track overrides that.
 - `bin/hermy` sets no timeout on `setup`. The only bound is the 10-minute Bash timeout the `start` skill passes.
+- A `setup` that fails leaves the git hooks unset, and under jj jj's auto-track setting too, until the next `start`.
+  Until then a jj command run in that worktree tracks every new file that is not ignored.
 
 ## Sweep, drop and refresh
 
