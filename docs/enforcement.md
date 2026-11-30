@@ -114,10 +114,10 @@ On Copilot CLI:
   - a FIFO a command plants at a snapshot record's name, which holds the shell check past its 60 seconds. The command
     runs, and the tripwire then reports its snapshot lost;
   - git waiting on a FIFO the hooks do not check before their first git call: a file a git config includes,
-    `config.worktree`, the admin dir of a linked worktree the session opened in, or, in a directory between where the session
-    opened and the main checkout that has no `.git` or whose `.git` is a directory git does not take, a `HEAD`, a
-    `commondir` once its `HEAD` reads as a ref, or a `config` once `objects` and `refs` are there too (git tests it as
-    a bare repository).
+    `config.worktree`, the admin dir of a linked worktree the session opened in, or, in a directory between where
+    the session opened and the main checkout that has no `.git` or whose `.git` is a directory git does not take, a
+    `HEAD`, a `commondir` once its `HEAD` reads as a ref, or a `config` once `objects` and `refs` are there too (git
+    tests it as a bare repository).
 - A FIFO at a `.git`'s own `HEAD`, `commondir` or `config` on the way up from where the session opened, or at the
   common dir's `config`, is refused at once by every hook, on Claude Code too, before git runs. So is a `commondir`
   or `config` there over 16 MiB, which git would read whole.
