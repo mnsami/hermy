@@ -970,9 +970,10 @@ if [ "${1-}" = guard ]; then
   # settings path links to included, or, one not made yet, at its own path or
   # in its directory once that exists. Not asked about: one created through a
   # link while its directory does not resolve yet, and one created through a
-  # case-variant directory not yet made. After the refusals above, so an edit through a settings path,
-  # or a directory above it, linked into a .git, a .jj or the install is
-  # refused by both names, and a spelling the walks refuse is refused.
+  # case-variant directory not yet made. After the refusals above, so an
+  # edit through a settings path, or a directory above it, linked into a
+  # .git, a .jj or the install is refused by both names, and a spelling the
+  # walks refuse is refused.
   for x in ${hst[@]+"${hst[@]}"}; do
     ! isat "$x" "$(printf %s "${x##*/}" | tr '[:upper:]' '[:lower:]')" || ask "$x" "Editing $x, the agent's settings for this project, can turn hermy's hooks off. Allow it only if you asked for this change."
   done
