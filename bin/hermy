@@ -969,8 +969,10 @@ if [ "${1-}" = guard ]; then
   # case-folded name), through any link, a copy in a claimed worktree a
   # settings path links to included, or, for one not made yet, at its own path
   # or in its directory once that exists. Not asked about: one created through a
-  # link while its directory does not resolve yet, and one created through a
-  # case-variant directory not yet made. After the refusals above, so an
+  # link while its directory does not resolve yet, one created through a
+  # case-variant directory not yet made, and one created through another
+  # spelling of the root (a firmlink, a bind mount) while its directory is not
+  # made yet, which isat compares neither by identity nor physically. After the refusals above, so an
   # edit through a settings path, or a directory above it, linked into a
   # .git, a .jj or the install is refused by both names, and a spelling the
   # walks refuse is refused.

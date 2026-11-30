@@ -116,7 +116,7 @@ On Copilot CLI:
   - git waiting on a FIFO the hooks do not check before their first git call: a file a git config includes,
     `config.worktree`, the admin dir of a linked worktree the session opened in, or, in a directory between where
     the session opened and the main checkout that has no `.git` or whose `.git` is a directory git does not take, a
-    `HEAD`, a `commondir` once its `HEAD` reads as a ref, or a `config` once `objects` and `refs` are there too (git
+    `HEAD`, a `commondir` once its `HEAD` reads as a ref or an object id, or a `config` once `objects` and `refs` are there too (git
     tests it as a bare repository).
 - A FIFO at a `.git`'s own `HEAD`, `commondir` or `config` on the way up from where the session opened, or at the
   common dir's `config`, is refused at once by every hook, on Claude Code too, before git runs. So is a `commondir`
@@ -150,7 +150,7 @@ On Copilot CLI:
   or not, as it does `.claude/`'s. The edit guard asks before an edit of either, in both modes, as it does for
   `.hermy.yml`: of the file once it exists, by whatever path or link reaches it, and, before it exists, at its own path
   with no link on the way, or in its directory once that exists.
-- The edit guard does not ask before an edit that creates either file in two cases:
+- The edit guard does not ask before an edit that creates either file in three cases:
   - Through a link, while its directory does not resolve yet. A shell command makes `.github/copilot` a link to a
     place not made yet (`../.claude/hc`, a claimed worktree, outside the project). An edit of the link's target then
     creates the file Copilot reads, in both modes. The tripwire reports the link only as a new path in the main
@@ -159,6 +159,10 @@ On Copilot CLI:
   - Through a directory in another case, not made yet, on a disk that ignores case (`.github/Copilot/settings.json`).
     The edit guard refuses that as an edit in the main checkout, but under `guard: warn` it goes through, and
     nothing reports the file.
+  - Through another spelling of the root (macOS's `/System/Volumes/Data` firmlink, which `pwd -P` keeps, or a bind
+    mount on Linux), while `.github/copilot` is not made yet: `isat` compares that spelling neither by identity,
+    nothing being there yet, nor with the root's physical spelling. The edit guard refuses it as a main-checkout
+    edit, but under `guard: warn` it goes through, and nothing reports the file.
 - A worktree session's own `.github/copilot/settings.json` and `settings.local.json` (inferred from Copilot reading them
   at the checkout's top level, not measured) are beyond the fingerprint, as a worktree's `.claude/settings*.json` is: an
   edit there lies in a claimed worktree, which the guard lets through unasked, no fingerprint watches writes inside a
@@ -235,8 +239,9 @@ A `PreToolUse` hook on Edit, Write and NotebookEdit.
   It asks the same way, in both modes, before an edit of Copilot CLI's `.github/copilot/settings.json` and
   `settings.local.json`, where a change can turn hermy's hooks off: by whatever path or link the edit reaches the
   file once it exists, and, before it exists, at its own path with no link on the way, or in its directory once that
-  exists. An edit that creates either file through a link while its directory does not resolve yet, or through a
-  directory in another case not made yet, is not asked about ([per host](#per-host)).
+  exists. An edit that creates either file through a link while its directory does not resolve yet, through a
+  directory in another case not made yet, or through another spelling of the root while `.github/copilot` is not made
+  yet, is not asked about ([per host](#per-host)).
   It asks only after the refusals below, so a settings path, or a directory above it, linked into a `.git`, a `.jj` or
   the hermy install is refused. `.claude/settings.json` stays as it was.
 - **Always refuses:**
