@@ -495,7 +495,7 @@ EOF
 )
 t 0 "the site's install lines are README.md lines and every file it names is tracked" sitecheck "$here"
 mkdir "$tmp/site" "$tmp/site/site" "$tmp/site/assets"; git init -q "$tmp/site"
-cp "$here/README.md" "$tmp/site/"; cp "$here/site/index.html" "$tmp/site/site/"; touch "$tmp/site/assets/hermy.svg" "$tmp/site/assets/hermy-icon.svg" "$tmp/site/assets/demo.gif" "$tmp/site/assets/demo-still.png" "$tmp/site/assets/demo-narrow.gif"
+cp "$here/README.md" "$tmp/site/"; cp "$here/site/index.html" "$tmp/site/site/"; touch "$tmp/site/assets/hermy.svg" "$tmp/site/assets/hermy-icon.svg" "$tmp/site/assets/demo.gif" "$tmp/site/assets/demo-still.png" "$tmp/site/assets/demo-narrow.gif" "$tmp/site/assets/demo-narrow-still.png"
 printf 'x\n' | tee "$tmp/site/ROADMAP.md" > "$tmp/site/LICENSE"; mkdir -p "$tmp/site/docs"; touch "$tmp/site/docs/enforcement.md" "$tmp/site/docs/threat-model.md"
 git -C "$tmp/site" add -A
 t 0 "the site check passes a page whose install lines and files all hold" sitecheck "$tmp/site"
