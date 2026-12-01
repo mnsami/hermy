@@ -34,6 +34,9 @@ hermy has no page to send anyone to. The cold users #283 needs want a short link
 - Headline wording from the repo description; agents line "Runs in Claude Code and Copilot CLI today. Codex, Cursor and Gemini CLI are on the roadmap."
 - Demo: one real run in the scratch repo mnsami/hermy-demo (issue #1 to PR #2), recorded with asciinema in tmux, the waits cut, the username masked as `demouser`, rendered with agg in hermy's navy as `assets/demo.gif`. The page serves `assets/demo-narrow.gif` (a second run, issue #3 to PR #4, recorded in a 52-column terminal so its text stays legible at 390 px) at 640 px and below, and `assets/demo-still.png` (a frame of the wide run showing the PR opened) under `prefers-reduced-motion`, through one `<picture>`. Each GIF is under 3 MB; the rasters together weigh about 5.7 MB, accepted.
 - Domain: `hermy.dev`, set in Settings → Pages; a workflow deployment needs no `CNAME` file. Absolute URLs on the page (`og:url`, `og:image`) use `https://hermy.dev/`, every other URL is relative.
+- Diagram: between the hero and the facts, the tracker (GitHub Issues, GitLab and Jira marks) moves the issue Open → In Progress → PR open → Closed beside the repository's branch from `main` to the merge; a wide SVG and a vertical one swap at 760 px, its lines draw once as it scrolls into view, and under reduced motion it shows finished.
+- Menu: below 720 px the nav collapses to a Menu button (`aria-expanded`) that opens the five links as a panel of full-width tap targets; Escape, a link or a tap outside closes it, and without JavaScript the links stay visible.
+- Footer: the page is a column at least one viewport tall, so a short page keeps the footer at the bottom.
 
 ## Left to the builder
 
