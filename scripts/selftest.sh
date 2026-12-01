@@ -465,6 +465,47 @@ if command -v jj >/dev/null; then
   t 0 "jj: and finds a line with any other in a tracked file" oldname "$tmp/old"
   rm -rf "$tmp/old"
 fi
+# The Pages site (#530): each install line on site/index.html (a
+# <span class="cmd">) is a line of README.md, as written there, and each file
+# the page names, a blob link into this repository or an assets/ path, is a
+# tracked file, so the page cannot drift from the README nor link a file git
+# does not hold. Tracked files as in oldname; a page with no install line or no
+# link fails too.
+sitecheck() (
+  cd "$1" || exit 2
+  if [ -e .git ]; then git ls-files -z; elif [ -d .jj ]; then jj file list -T 'path ++ "\0"'; else exit 2; fi | tr '\0' '\n' > "$tmp/tracked" && [ -s "$tmp/tracked" ] || exit 2
+  pg=site/index.html; grep -qxF "$pg" "$tmp/tracked" || exit 2
+  bad=0; n=0
+  while IFS= read -r c; do
+    n=$((n + 1)); c=$(printf '%s' "$c" | sed 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g')
+    grep -qF -- "$c" README.md || { echo "not in README.md: $c"; bad=1; }
+  done <<EOF
+$(grep -o '<span class="cmd">[^<]*</span>' "$pg" | sed 's/^<span class="cmd">//; s/<\/span>$//')
+EOF
+  [ "$n" -ge 4 ] || { echo "install lines: $n"; bad=1; }
+  n=0
+  while IFS= read -r f; do
+    n=$((n + 1)); f=${f%%#*}
+    [ -z "$f" ] || grep -qxF -- "$f" "$tmp/tracked" || { echo "not tracked: $f"; bad=1; }
+  done <<EOF
+$(grep -o 'https://github.com/mnsami/hermy/blob/main/[^"#]*' "$pg" | sed 's|^https://github.com/mnsami/hermy/blob/main/||'; grep -o '\(src\|href\)="assets/[^"#]*' "$pg" | sed 's/^[a-z]*="//')
+EOF
+  [ "$n" -ge 5 ] || { echo "links: $n"; bad=1; }
+  exit "$bad"
+)
+t 0 "the site's install lines are README.md lines and every file it names is tracked" sitecheck "$here"
+mkdir "$tmp/site" "$tmp/site/site" "$tmp/site/assets"; git init -q "$tmp/site"
+cp "$here/README.md" "$tmp/site/"; cp "$here/site/index.html" "$tmp/site/site/"; touch "$tmp/site/assets/hermy.svg" "$tmp/site/assets/hermy-icon.svg" "$tmp/site/assets/demo.gif"
+printf 'x\n' | tee "$tmp/site/ROADMAP.md" > "$tmp/site/LICENSE"; mkdir -p "$tmp/site/docs"; touch "$tmp/site/docs/enforcement.md" "$tmp/site/docs/threat-model.md"
+git -C "$tmp/site" add -A
+t 0 "the site check passes a page whose install lines and files all hold" sitecheck "$tmp/site"
+sed 's/claude plugin install hermy@hermy</claude plugin install hermy@hermy --force</' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and fails an install line that is not in README.md" sitecheck "$tmp/site"
+cp "$here/site/index.html" "$tmp/site/site/index.html"; git -C "$tmp/site" rm -q --cached docs/threat-model.md
+t 1 "and a link to a file git does not track" sitecheck "$tmp/site"
+git -C "$tmp/site" add -A; git -C "$tmp/site" rm -q --cached assets/demo.gif
+t 1 "and an assets/ path git does not track" sitecheck "$tmp/site"
+rm -rf "$tmp/site"
 # onboard is a resumable wizard: the agenda in order, answers saved under the
 # agent dir, a stop on native Windows and on an existing config that names
 # /hermy:config, and no install command for gh (the PR check runs it inside
