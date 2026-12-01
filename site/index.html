@@ -75,6 +75,10 @@ h1{font-size:clamp(30px,3.5vw,46px);line-height:1.1;letter-spacing:-.02em;font-w
 .bar{min-height:36px;padding-block:6px;background:var(--raised);display:flex;align-items:center;gap:8px;padding-inline:14px;border-bottom:1px solid var(--line)}
 .bar i{width:12px;height:12px;border-radius:50%;background:var(--line)}
 .bar span{margin-left:8px;font:12.5px/1 var(--mono);color:var(--muted)}
+.pause{display:none;margin-left:auto;font:500 13px/1 var(--sans);color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;transition:color .15s,border-color .15s}
+.pause:hover{color:var(--ink);border-color:var(--muted)}
+.js .pause{display:block}
+.term.paused img{aspect-ratio:860/608}
 .term img{display:block;width:100%;height:auto;aspect-ratio:860/608;object-fit:contain}
 
 .facts{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:0 0 clamp(56px,9vh,96px);list-style:none}
@@ -106,7 +110,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
   .term{animation-delay:.1s}
 }
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.js .pause{display:none}html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -145,7 +149,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
     </div>
 
     <figure class="term">
-      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>/hermy:start 1</span></div>
+      <div class="bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span aria-hidden="true">/hermy:start 1</span><button class="pause" type="button" id="pause">Pause demo</button></div>
       <picture>
         <source media="(prefers-reduced-motion: reduce)" srcset="assets/demo-still.png">
         <source media="(max-width: 640px)" srcset="assets/demo-narrow.gif">
@@ -174,6 +178,11 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
     t.addEventListener('click',function(){show(t)});
     t.addEventListener('keydown',function(e){var n=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
       if(n){var x=tabs[(i+n+tabs.length)%tabs.length];x.focus();show(x);e.preventDefault()}});
+  });
+  var pb=document.getElementById('pause'),term=pb.closest('.term'),src=[].slice.call(term.querySelectorAll('source')),paused=false;
+  pb.addEventListener('click',function(){
+    paused=!paused;src[0].media=paused?'all':'(prefers-reduced-motion: reduce)';
+    term.classList.toggle('paused',paused);pb.textContent=paused?'Play demo':'Pause demo';
   });
   btn.addEventListener('click',function(){
     var p=document.querySelector('.panel:not([hidden])'),
