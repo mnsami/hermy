@@ -238,7 +238,7 @@
       "refersTo": "button-copy",
       "description": "Primary action: copies the active tab's install lines.",
       "html": "<button class=\"ds-copy\" type=\"button\">Copy install</button>",
-      "css": ".ds-copy{font:600 16px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;background:#FF7A59;color:#0D1117;border:0;border-radius:8px;padding:13px 22px;cursor:pointer;transition:background .15s,transform .15s}.ds-copy:hover{background:#FF9276}.ds-copy:active{transform:translateY(1px)}.ds-copy:focus-visible{outline:2px solid #FFC857;outline-offset:3px;border-radius:4px}"
+      "css": ".ds-copy{font:600 16px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;background:#FF7A59;color:#0D1117;border:0;border-radius:8px;padding:13px 22px;cursor:pointer;transition:background .15s,transform .15s}.ds-copy:hover{background:#FF9276}.ds-copy:active{transform:translateY(1px)}.ds-copy:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
     },
     {
       "name": "Pause Demo Button",
@@ -278,7 +278,7 @@
       "refersTo": "nav",
       "description": "Wordmark left, five muted text links right, hairline below.",
       "html": "<nav class=\"ds-nav\"><span class=\"ds-mark\">hermy</span><ul><li><a href=\"#\">README</a></li><li><a href=\"#\">Enforcement</a></li><li><a href=\"#\">Threat model</a></li><li><a href=\"#\">Roadmap</a></li><li><a href=\"#\">GitHub</a></li></ul></nav>",
-      "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;gap:24px;height:68px;padding:0 24px;border-bottom:1px solid #21262D;background:#0D1117;color:#E6EDF3;font-family:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif}.ds-mark{font-size:24px;font-weight:650;letter-spacing:-.01em}.ds-nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:15.5px}.ds-nav a{color:#9DA7B3;text-decoration:none;transition:color .15s}.ds-nav a:hover{color:#E6EDF3}.ds-nav a:focus-visible{outline:2px solid #FFC857;outline-offset:3px;border-radius:4px}"
+      "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;gap:24px;height:68px;padding:0 24px;border-bottom:1px solid #21262D;background:#0D1117;color:#E6EDF3;font-family:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif}.ds-mark{font-size:24px;font-weight:650;letter-spacing:-.01em}.ds-nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:15.5px}.ds-nav a{color:#9DA7B3;text-decoration:none;transition:color .15s}.ds-nav a:hover{color:#E6EDF3}.ds-nav a:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
     }
   ],
   "narrative": {
