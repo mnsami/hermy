@@ -475,20 +475,24 @@ sitecheck() (
   cd "$1" || exit 2
   if [ -e .git ]; then git ls-files -z; elif [ -d .jj ]; then jj file list -T 'path ++ "\0"'; else exit 2; fi | tr '\0' '\n' > "$tmp/tracked" && [ -s "$tmp/tracked" ] || exit 2
   pg=site/index.html; grep -qxF "$pg" "$tmp/tracked" || exit 2
+  # Each README code span on a line of its own, backticks stripped, so text between two spans is no span.
+  grep -o '`[^`]*`' README.md | sed 's/^`//; s/`$//' > "$tmp/spans"
   bad=0; n=0
   while IFS= read -r c; do
     n=$((n + 1)); c=$(printf '%s' "$c" | sed 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g')
-    [ -n "$c" ] && { grep -qxF -- "$c" README.md || grep -qF -- "\`$c\`" README.md; } || { echo "not a whole README.md line or code span: $c"; bad=1; }
+    [ -n "$c" ] && { grep -qxF -- "$c" README.md || grep -qxF -- "$c" "$tmp/spans"; } || { echo "not a whole README.md line or code span: $c"; bad=1; }
   done <<EOF
 $(grep -o '<span class="cmd">[^<]*</span>' "$pg" | sed 's/^<span class="cmd">//; s/<\/span>$//')
 EOF
   [ "$n" -ge 4 ] || { echo "install lines: $n"; bad=1; }
+  m=$(grep -o 'class="cmd' "$pg" | wc -l | tr -d ' ')
+  [ "$m" -eq "$n" ] || { echo "class=\"cmd\" occurrences $m, install lines parsed $n"; bad=1; }
   n=0
   while IFS= read -r f; do
     n=$((n + 1)); f=${f%%#*}
     [ -z "$f" ] || grep -qxF -- "$f" "$tmp/tracked" || { echo "not tracked: $f"; bad=1; }
   done <<EOF
-$(grep -o 'https://github.com/mnsami/hermy/blob/main/[^"#]*' "$pg" | sed 's|^https://github.com/mnsami/hermy/blob/main/||'; grep -o '\(src\|href\|srcset\)="assets/[^"#]*' "$pg" | sed 's/^[a-z]*="//')
+$(grep -o 'https://github.com/mnsami/hermy/blob/main/[^"#]*' "$pg" | sed 's|^https://github.com/mnsami/hermy/blob/main/||'; grep -o '\(src\|href\|srcset\)="assets/[^"#]*' "$pg" | sed 's/^[a-z]*="//'; grep -o 'https://hermy.dev/assets/[^"#]*' "$pg" | sed 's|^https://hermy.dev/||'; grep -o '\(href="\|url("\)fonts/[^"#]*' "$pg" | sed 's/^[a-z(]*"/site\//')
 EOF
   [ "$n" -ge 5 ] || { echo "links: $n"; bad=1; }
   exit "$bad"
@@ -511,6 +515,14 @@ cp "$here/site/index.html" "$tmp/site/site/index.html"; git -C "$tmp/site" rm -q
 t 1 "and a link to a file git does not track" sitecheck "$tmp/site"
 git -C "$tmp/site" add -A; git -C "$tmp/site" rm -q --cached assets/demo.gif
 t 1 "and an assets/ path git does not track" sitecheck "$tmp/site"
+sed 's/<span class="cmd">claude plugin install hermy@hermy</<span class="cmd">install hermy@hermy</' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and an install line that is only text between two README.md code spans" sitecheck "$tmp/site"
+sed 's|</main>|<i class="cmd">x</i></main>|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a class=cmd element the check did not parse" sitecheck "$tmp/site"
+sed 's|https://hermy.dev/assets/hermy-social.png|https://hermy.dev/assets/nope.png|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a hermy.dev/assets/ URL git does not track" sitecheck "$tmp/site"
+sed 's|href="fonts/bricolage-grotesque-latin.woff2"|href="fonts/nope.woff2"|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a font path git does not track" sitecheck "$tmp/site"
 rm -rf "$tmp/site"
 # onboard is a resumable wizard: the agenda in order, answers saved under the
 # agent dir, a stop on native Windows and on an existing config that names

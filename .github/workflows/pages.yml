@@ -1,6 +1,13 @@
 # Publishes the one-page site at https://hermy.dev/: site/ at the artifact
 # root and assets/ beside it, so docs/ is never published. A workflow
 # deployment needs no CNAME file; the custom domain is set in Settings, Pages.
+# Owner's steps, in order:
+#   1. Verify hermy.dev under the account's Pages settings (a TXT record),
+#      before any DNS record points the domain at Pages.
+#   2. Point DNS at GitHub Pages.
+#   3. Repository Settings, Pages: set the source to GitHub Actions and the
+#      custom domain to hermy.dev.
+#   4. Once the certificate is issued, enable Enforce HTTPS.
 name: pages
 on:
   push:
@@ -22,6 +29,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - run: |
           mkdir _site
