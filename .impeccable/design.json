@@ -184,7 +184,7 @@
       },
       "label-sm": {
         "displayName": "Label Small",
-        "purpose": "Pause demo button."
+        "purpose": "Pause motion button."
       },
       "diagram-label": {
         "displayName": "Diagram Label",
@@ -192,7 +192,11 @@
       },
       "diagram-caption": {
         "displayName": "Diagram Caption",
-        "purpose": "The diagram's few commands and short captions in mono 12.5px; reviewer-noted as small, accepted by the user."
+        "purpose": "The diagram's prose captions in Bricolage sans 12.5px; reviewer-noted as small, accepted by the user."
+      },
+      "diagram-command": {
+        "displayName": "Diagram Command",
+        "purpose": "The diagram's commands and paths alone (/hermy:start 42, /hermy:ship, .worktrees/42) in mono 12.5px."
       }
     },
     "shadows": [
@@ -226,7 +230,7 @@
       {
         "name": "ghost-hover",
         "value": "150ms on color and border-color",
-        "purpose": "Pause demo button hover."
+        "purpose": "Pause motion button hover."
       },
       {
         "name": "diagram-draw",
@@ -251,7 +255,7 @@
       },
       {
         "name": "diagram-vertical",
-        "value": "760px"
+        "value": "1100px"
       },
       {
         "name": "compact",
@@ -273,11 +277,11 @@
       "css": ".ds-copy{font:600 16px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;background:#FF7A59;color:#0D1117;border:0;border-radius:8px;padding:13px 22px;cursor:pointer;transition:background .15s,transform .15s}.ds-copy:hover{background:#FF9276}.ds-copy:active{transform:translateY(1px)}.ds-copy:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
     },
     {
-      "name": "Pause Demo Button",
+      "name": "Pause Motion Button",
       "kind": "button",
       "refersTo": "button-pause",
-      "description": "Ghost control in the terminal bar that swaps the demo for a still; hidden under reduced motion and without JS.",
-      "html": "<button class=\"ds-pause\" type=\"button\">Pause demo</button>",
+      "description": "Ghost control in the terminal bar that pauses the demo GIF (swapped for a still) and the diagram's dot and review ring; label toggles Pause motion / Play motion; hidden under reduced motion and without JS.",
+      "html": "<button class=\"ds-pause\" type=\"button\">Pause motion</button>",
       "css": ".ds-pause{font:500 13px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;color:#9DA7B3;background:none;border:1px solid #30363D;border-radius:6px;padding:7px 11px;cursor:pointer;transition:color .15s,border-color .15s}.ds-pause:hover{color:#E6EDF3;border-color:#9DA7B3}.ds-pause:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
     },
     {
@@ -292,8 +296,8 @@
       "name": "Terminal Frame",
       "kind": "custom",
       "refersTo": "terminal-frame",
-      "description": "Frame for the recorded run: raised title bar with a Pause demo ghost button over a navy ground, the page's one shadow.",
-      "html": "<figure class=\"ds-term\"><div class=\"ds-bar\"><i></i><i></i><i></i><span>/hermy:start &lt;issue&gt;</span><button class=\"ds-pause\" type=\"button\">Pause demo</button></div><div class=\"ds-screen\"></div></figure>",
+      "description": "Frame for the recorded run: raised title bar with a Pause motion ghost button over a navy ground, the page's one shadow.",
+      "html": "<figure class=\"ds-term\"><div class=\"ds-bar\"><i></i><i></i><i></i><span>/hermy:start &lt;issue&gt;</span><button class=\"ds-pause\" type=\"button\">Pause motion</button></div><div class=\"ds-screen\"></div></figure>",
       "css": ".ds-term{margin:0;border:1px solid #30363D;border-radius:10px;overflow:hidden;background:#1B2A4A;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)}.ds-bar{min-height:36px;padding:6px 14px;background:#161B22;display:flex;align-items:center;gap:8px;border-bottom:1px solid #30363D}.ds-bar i{width:12px;height:12px;border-radius:50%;background:#30363D}.ds-bar span{margin-left:8px;font:12.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9DA7B3}.ds-screen{aspect-ratio:860/608}.ds-bar .ds-pause{margin-left:auto}"
     },
     {
@@ -332,7 +336,7 @@
       "name": "Flow Diagram Figure",
       "kind": "card",
       "refersTo": "flow-figure",
-      "description": "Raised figure holding the tracker and repository SVG: two lanes, a coral branch, yellow leaders and hook bracket, mono captions at 12.5px; swaps to a vertical SVG at 760px. Tracker marks are Simple Icons (CC0) path data.",
+      "description": "Raised figure holding the tracker and repository SVG: two lanes, a coral branch, yellow leaders and hook bracket, sans captions at 12.5px with only commands and paths in mono; swaps to a vertical SVG (278 wide, drawn 1:1) at 1100px and below. Tracker marks are Simple Icons (CC0) path data.",
       "html": "<figure class=\"ds-flow\"><svg viewBox=\"0 0 400 80\" role=\"img\" aria-label=\"Diagram\"><path d=\"M20 60 H380\" stroke=\"#30363D\" stroke-width=\"3\" fill=\"none\"/><path d=\"M100 60 C130 60 130 30 160 30 H260 C290 30 290 60 320 60\" stroke=\"#FF7A59\" stroke-width=\"3\" fill=\"none\"/><path d=\"M100 8 V58\" stroke=\"#FFC857\" stroke-width=\"1.5\" stroke-dasharray=\"4 5\"/><text x=\"108\" y=\"16\" fill=\"#FFC857\" font-family=\"ui-monospace,Menlo,monospace\" font-size=\"12.5\">/hermy:start 42</text></svg></figure>",
       "css": ".ds-flow{margin:0;background:#161B22;border:1px solid #30363D;border-radius:10px;padding:24px}.ds-flow svg{display:block;width:100%;height:auto}"
     }
@@ -342,7 +346,7 @@
     "overview": "A dark developer-tool page executed straight. The first screen proves the claim with a real recorded run, and everything else gets out of its way: near-black ground, raised panels held by hairlines, one warm accent for the single action that matters. There is no costume metaphor and no copy beyond the one-sentence claim in the headline. Below the hero, a diagram shows tracker and repository moving in step; its tracker marks are Simple Icons (CC0) path data.",
     "keyCharacteristics": [
       "Dark, flat, hairline-bordered surfaces; depth by tone, not shadow (two exceptions, the demo frame and the open menu panel).",
-      "One self-hosted sans with character for text and headings; mono only for commands and the diagram's few captions.",
+      "One self-hosted sans with character for text and headings; mono only for commands and the diagram's commands and paths.",
       "Coral is the action and claimed-work color: the Copy button, the selected-tab underline, the $ prompt glyph, text selection and, in the diagram, the In Progress pill, the branch and the refused-edit warning."
     ],
     "rules": [
@@ -358,7 +362,7 @@
       },
       {
         "name": "The Mono-For-Commands Rule",
-        "body": "Mono type is for text a visitor copies or runs, and the diagram's few commands and short captions; headings, labels and prose stay in the sans.",
+        "body": "Mono type is for text a visitor copies or runs, and the diagram's commands and paths; headings, labels, captions and prose stay in the sans.",
         "section": "typography"
       },
       {
@@ -371,15 +375,15 @@
       "Do keep coral for the install action and the `$` glyph.",
       "Do separate surfaces with raised (#161B22) and a #30363D hairline at 8 to 10px radius.",
       "Do set commands in the mono stack and everything else in Bricolage Grotesque.",
-      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame, the Pause demo button is hidden and the diagram is shown finished, the spinner still and the dot hidden.",
-      "Do give each layout (wide, vertical at 760px) its own viewBox, so the vertical diagram draws its text at full size and the wide one scales no smaller than its 760px floor.",
+      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame, the Pause motion button is hidden and the diagram is shown finished, the spinner still and the dot hidden.",
+      "Do give each layout (wide, vertical at 1100px and below) its own viewBox, so the vertical diagram draws its text at full size and the wide one scales no smaller than about 0.7x.",
       "Do keep the menu panel's links full width with 15px vertical padding as tap targets."
     ],
     "donts": [
       "Don't add shadows to cards, controls or the diagram; only the demo frame and the open menu panel lift.",
       "Don't use navy outside the demo frame, or yellow for anything but focus, skip link, confirmed state and the diagram's leader lines, hook bracket and motion marks.",
-      "Don't give Pause demo or any secondary control a fill or coral; ghost, muted, 1px border.",
-      "Don't put mono in headings or prose; in the diagram it is for the few commands and captions alone.",
+      "Don't give Pause motion or any secondary control a fill or coral; ghost, muted, 1px border.",
+      "Don't put mono in headings, prose or diagram captions; in the diagram it is for commands and paths alone.",
       "Don't give the focus ring a border-radius of its own."
     ]
   }

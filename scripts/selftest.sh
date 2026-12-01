@@ -465,8 +465,8 @@ if command -v jj >/dev/null; then
   t 0 "jj: and finds a line with any other in a tracked file" oldname "$tmp/old"
   rm -rf "$tmp/old"
 fi
-# The Pages site (#530): each install line on site/index.html (a
-# <span class="cmd">) is a whole line or a whole code span of README.md, and each file
+# The Pages site (#530): each install line on site/index.html (an
+# element whose class attribute holds cmd as a word, in either quote) is a whole line or a whole code span of README.md, and each file
 # the page names, a blob link into this repository or an assets/ path, is a
 # tracked file, so the page cannot drift from the README nor link a file git
 # does not hold. Tracked files as in oldname; a page with no install line or no
@@ -485,8 +485,9 @@ sitecheck() (
 $(grep -o '<span class="cmd">[^<]*</span>' "$pg" | sed 's/^<span class="cmd">//; s/<\/span>$//')
 EOF
   [ "$n" -ge 4 ] || { echo "install lines: $n"; bad=1; }
-  m=$(grep -o 'class="cmd' "$pg" | wc -l | tr -d ' ')
-  [ "$m" -eq "$n" ] || { echo "class=\"cmd\" occurrences $m, install lines parsed $n"; bad=1; }
+  # Every element whose class attribute holds cmd as a word, in either quote, is one install line parsed above.
+  m=$(grep -oE "<[A-Za-z][^>]*class=(\"([^\"]* )?cmd( [^\"]*)?\"|'([^']* )?cmd( [^']*)?')" "$pg" | wc -l | tr -d ' ')
+  [ "$m" -eq "$n" ] || { echo "elements with class cmd: $m, install lines parsed $n"; bad=1; }
   n=0
   while IFS= read -r f; do
     n=$((n + 1)); f=${f%%#*}
@@ -519,6 +520,10 @@ sed 's/<span class="cmd">claude plugin install hermy@hermy</<span class="cmd">in
 t 1 "and an install line that is only text between two README.md code spans" sitecheck "$tmp/site"
 sed 's|</main>|<i class="cmd">x</i></main>|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
 t 1 "and a class=cmd element the check did not parse" sitecheck "$tmp/site"
+sed 's|</main>|<i class="x cmd">x</i></main>|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a class with cmd among other words" sitecheck "$tmp/site"
+sed "s|</main>|<i class='cmd'>x</i></main>|" "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a single-quoted class=cmd element" sitecheck "$tmp/site"
 sed 's|https://hermy.dev/assets/hermy-social.png|https://hermy.dev/assets/nope.png|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
 t 1 "and a hermy.dev/assets/ URL git does not track" sitecheck "$tmp/site"
 sed 's|href="fonts/bricolage-grotesque-latin.woff2"|href="fonts/nope.woff2"|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
