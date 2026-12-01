@@ -32,7 +32,7 @@ hermy has no page to send anyone to. The cold users #283 needs want a short link
 
 - Look: the developer-tool category standard (chosen over the rolled directions), craft bar bun.sh and biomejs.dev. Direction contract: `.impeccable/surfaces/site-index-html.md`.
 - Headline wording from the repo description; agents line "Runs in Claude Code and Copilot CLI today. Codex, Cursor and Gemini CLI are on the roadmap."
-- Demo: one real run in the scratch repo mnsami/hermy-demo (issue #1 to PR #2), recorded with asciinema in tmux, the waits cut, the username masked as `demouser`, rendered with agg in hermy's navy as `assets/demo.gif`.
+- Demo: one real run in the scratch repo mnsami/hermy-demo (issue #1 to PR #2), recorded with asciinema in tmux, the waits cut, the username masked as `demouser`, rendered with agg in hermy's navy as `assets/demo.gif`. The page serves `assets/demo-narrow.gif` (a second run, issue #3 to PR #4, recorded in a 52-column terminal so its text stays legible at 390 px) at 640 px and below, and `assets/demo-still.png` (a frame of the wide run showing the PR opened) under `prefers-reduced-motion`, through one `<picture>`. Each GIF is under 3 MB; the rasters together weigh about 5.7 MB, accepted.
 - Domain: `hermy.dev`, set in Settings → Pages; a workflow deployment needs no `CNAME` file. Absolute URLs on the page (`og:url`, `og:image`) use `https://hermy.dev/`, every other URL is relative.
 
 ## Left to the builder

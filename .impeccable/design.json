@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T00:00:00Z",
+  "generatedAt": "2026-12-01T12:00:00Z",
   "title": "Design System: hermy",
   "seededFrom": { "seed": "seed:bb78046bd4f68baa", "form": "standard", "scope": "direction", "mode": "persuade" },
   "extensions": {
@@ -17,10 +17,9 @@
       "navy": { "role": "tertiary", "displayName": "Demo Navy", "canonical": "#1B2A4A", "tonalRamp": ["#0A1020", "#101A30", "#1B2A4A", "#2A3F6B", "#3D568D", "#5C74A8", "#8497C4", "#B5C1DD"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "The h1 only." },
+      "display": { "displayName": "Display", "purpose": "The h1 only, the whole claim as one sentence." },
       "title": { "displayName": "Title", "purpose": "Fact-card headings and the wordmark." },
       "body": { "displayName": "Body", "purpose": "Page text." },
-      "lead": { "displayName": "Lead", "purpose": "The pitch line, in muted ink." },
       "label": { "displayName": "Label", "purpose": "Install tabs." },
       "command": { "displayName": "Command", "purpose": "Install lines and inline code, the only mono." }
     },
@@ -34,7 +33,8 @@
     ],
     "breakpoints": [
       { "name": "stack", "value": "1000px" },
-      { "name": "compact", "value": "720px" }
+      { "name": "compact", "value": "720px" },
+      { "name": "narrow-demo", "value": "640px" }
     ]
   },
   "components": [
@@ -81,7 +81,7 @@
   ],
   "narrative": {
     "northStar": "The Category Standard",
-    "overview": "A dark developer-tool page executed straight. The first screen proves the claim with a real recorded run, and everything else gets out of its way: near-black ground, raised panels held by hairlines, one warm accent for the single action that matters. There is no costume metaphor and no copy beyond the pitch.",
+    "overview": "A dark developer-tool page executed straight. The first screen proves the claim with a real recorded run, and everything else gets out of its way: near-black ground, raised panels held by hairlines, one warm accent for the single action that matters. There is no costume metaphor and no copy beyond the one-sentence claim in the headline.",
     "keyCharacteristics": [
       "Dark, flat, hairline-bordered surfaces; depth by tone, not shadow (one exception, the demo frame).",
       "One self-hosted sans with character for text and headings; mono only for commands.",
@@ -97,7 +97,7 @@
       "Do keep coral for the install action and the `$` glyph.",
       "Do separate surfaces with raised (#161B22) and a #30363D hairline at 8 to 10px radius.",
       "Do set commands in the mono stack and everything else in Bricolage Grotesque.",
-      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, and transitions are removed."
+      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed and the demo shows its still frame."
     ],
     "donts": [
       "Don't add shadows to cards or controls; the demo frame is the only lift.",
