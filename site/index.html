@@ -78,7 +78,6 @@ h1{font-size:clamp(30px,3.5vw,46px);line-height:1.1;letter-spacing:-.02em;font-w
 .pause{display:none;margin-left:auto;font:500 13px/1 var(--sans);color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;transition:color .15s,border-color .15s}
 .pause:hover{color:var(--ink);border-color:var(--muted)}
 .js .pause{display:block}
-.term.paused img{aspect-ratio:860/608}
 .term img{display:block;width:100%;height:auto;aspect-ratio:860/608;object-fit:contain}
 
 .facts{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:0 0 clamp(56px,9vh,96px);list-style:none}
@@ -104,7 +103,6 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
   nav ul a{display:inline-block;padding:10px 0}
 }
 @media (max-width:640px){.term img{aspect-ratio:455/725}}
-@media (max-width:640px) and (prefers-reduced-motion:reduce){.term img{aspect-ratio:860/608}}
 @media (prefers-reduced-motion:no-preference){
   .lede,.term{animation:rise .6s cubic-bezier(.16,1,.3,1) both}
   .term{animation-delay:.1s}
@@ -151,6 +149,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
     <figure class="term">
       <div class="bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span aria-hidden="true">/hermy:start 1</span><button class="pause" type="button" id="pause">Pause demo</button></div>
       <picture>
+        <source media="(max-width: 640px) and (prefers-reduced-motion: reduce)" srcset="assets/demo-narrow-still.png">
         <source media="(prefers-reduced-motion: reduce)" srcset="assets/demo-still.png">
         <source media="(max-width: 640px)" srcset="assets/demo-narrow.gif">
         <img src="assets/demo.gif" width="860" height="608" alt="A recorded run in Claude Code: /hermy:start 1 claims the issue, plans, implements, hardens and reviews the fix in its own worktree, then /hermy:ship opens the pull request.">
@@ -179,10 +178,10 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
     t.addEventListener('keydown',function(e){var n=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
       if(n){var x=tabs[(i+n+tabs.length)%tabs.length];x.focus();show(x);e.preventDefault()}});
   });
-  var pb=document.getElementById('pause'),term=pb.closest('.term'),src=[].slice.call(term.querySelectorAll('source')),paused=false;
+  var pb=document.getElementById('pause'),term=pb.closest('.term'),src=[].slice.call(term.querySelectorAll('source')),m=[src[0].media,src[1].media],paused=false;
   pb.addEventListener('click',function(){
-    paused=!paused;src[0].media=paused?'all':'(prefers-reduced-motion: reduce)';
-    term.classList.toggle('paused',paused);pb.textContent=paused?'Play demo':'Pause demo';
+    paused=!paused;src[0].media=paused?'(max-width: 640px)':m[0];src[1].media=paused?'all':m[1];
+    pb.textContent=paused?'Play demo':'Pause demo';
   });
   btn.addEventListener('click',function(){
     var p=document.querySelector('.panel:not([hidden])'),
