@@ -21,6 +21,8 @@ lives in its own worktree and lands through a pull request. The tracker holds th
 - Install: `claude plugin marketplace add mnsami/hermy`, then `claude plugin install hermy@hermy` ([more](#install)).
 - The flow: `/hermy:onboard` → `/hermy:next` → `/hermy:start <issue>` → `/hermy:ship`.
 
+<p align="center"><img src="assets/demo.gif" alt="A recorded run: /hermy:start claims an issue, plans, implements, hardens and reviews it in its own worktree, then /hermy:ship opens the pull request" width="800"></p>
+
 ```text
 > add a Develop section to the README
 
