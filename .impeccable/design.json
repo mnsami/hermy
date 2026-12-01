@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T13:00:00Z",
+  "generatedAt": "2026-12-01T15:00:00Z",
   "title": "Design System: hermy",
   "seededFrom": {
     "seed": "seed:bb78046bd4f68baa",
@@ -180,11 +180,19 @@
       },
       "command": {
         "displayName": "Command",
-        "purpose": "Install lines and inline code, the only mono."
+        "purpose": "Install lines and inline code."
       },
       "label-sm": {
         "displayName": "Label Small",
         "purpose": "Pause demo button."
+      },
+      "diagram-label": {
+        "displayName": "Diagram Label",
+        "purpose": "Node and lane names in the tracker and repository diagram; chips at 500 14px."
+      },
+      "diagram-caption": {
+        "displayName": "Diagram Caption",
+        "purpose": "The diagram's few commands and short captions in mono 12.5px; reviewer-noted as small, accepted by the user."
       }
     },
     "shadows": [
@@ -192,6 +200,11 @@
         "name": "demo-lift",
         "value": "0 30px 60px -20px rgba(0,0,0,.7)",
         "purpose": "Lifts the demo frame, the page's one shadow."
+      },
+      {
+        "name": "menu-panel-lift",
+        "value": "0 24px 40px -24px rgba(0,0,0,.8)",
+        "purpose": "Open mobile menu panel overlaying the page; the second and last shadow."
       }
     ],
     "motion": [
@@ -214,12 +227,31 @@
         "name": "ghost-hover",
         "value": "150ms on color and border-color",
         "purpose": "Pause demo button hover."
+      },
+      {
+        "name": "diagram-draw",
+        "value": "3s to 3.8s cubic-bezier(0.65, 0, 0.35, 1), stroke-dashoffset on the lines; nodes pop in 500ms cubic-bezier(0.16, 1, 0.3, 1) with translateY(6px)",
+        "purpose": "Diagram lines draw and nodes appear in sequence; reduced motion shows it finished."
+      },
+      {
+        "name": "diagram-spin",
+        "value": "2400ms linear infinite, with a dot travelling the branch",
+        "purpose": "Yellow spinner on the review step and moving dot; removed under reduced motion."
+      },
+      {
+        "name": "menu",
+        "value": "icon lines 280ms cubic-bezier(0.16, 1, 0.3, 1); panel drop 220ms translateY(-6px)",
+        "purpose": "Menu button morphs to a cross and the link panel drops; off under reduced motion."
       }
     ],
     "breakpoints": [
       {
         "name": "stack",
         "value": "1000px"
+      },
+      {
+        "name": "diagram-vertical",
+        "value": "760px"
       },
       {
         "name": "compact",
@@ -279,20 +311,44 @@
       "description": "Wordmark left, five muted text links right, hairline below.",
       "html": "<nav class=\"ds-nav\"><span class=\"ds-mark\">hermy</span><ul><li><a href=\"#\">README</a></li><li><a href=\"#\">Enforcement</a></li><li><a href=\"#\">Threat model</a></li><li><a href=\"#\">Roadmap</a></li><li><a href=\"#\">GitHub</a></li></ul></nav>",
       "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;gap:24px;height:68px;padding:0 24px;border-bottom:1px solid #21262D;background:#0D1117;color:#E6EDF3;font-family:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif}.ds-mark{font-size:24px;font-weight:650;letter-spacing:-.01em}.ds-nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:15.5px}.ds-nav a{color:#9DA7B3;text-decoration:none;transition:color .15s}.ds-nav a:hover{color:#E6EDF3}.ds-nav a:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
+    },
+    {
+      "name": "Menu Button",
+      "kind": "button",
+      "refersTo": "menu-button",
+      "description": "Ghost Menu button below 720px with JS; aria-expanded toggles a full-width panel of tap-target links.",
+      "html": "<button class=\"ds-menu\" type=\"button\" aria-expanded=\"false\"><svg width=\"18\" height=\"14\" viewBox=\"0 0 18 14\" aria-hidden=\"true\"><line x1=\"1\" y1=\"2\" x2=\"17\" y2=\"2\"/><line x1=\"1\" y1=\"7\" x2=\"17\" y2=\"7\"/><line x1=\"1\" y1=\"12\" x2=\"17\" y2=\"12\"/></svg><span>Menu</span></button>",
+      "css": ".ds-menu{display:inline-flex;align-items:center;gap:9px;font:500 15px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;color:#E6EDF3;background:none;border:1px solid #30363D;border-radius:8px;padding:10px 13px;cursor:pointer;transition:border-color .15s}.ds-menu:hover{border-color:#9DA7B3}.ds-menu svg{display:block}.ds-menu line{stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.ds-menu:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "status-pill-active",
+      "description": "Tracker states in the diagram: the active In Progress pill is coral, the rest are outlined; full pills, 34px high.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill\">Open</span><span class=\"ds-pill ds-on\">In Progress</span><span class=\"ds-pill\">PR open</span></div>",
+      "css": ".ds-pills{display:flex;gap:12px;font-family:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif}.ds-pill{height:34px;display:inline-flex;align-items:center;padding:0 16px;border-radius:17px;border:1px solid #30363D;background:#0D1117;color:#E6EDF3;font-weight:600;font-size:15px}.ds-on{background:#FF7A59;border-color:#FF7A59;color:#0D1117}"
+    },
+    {
+      "name": "Flow Diagram Figure",
+      "kind": "card",
+      "refersTo": "flow-figure",
+      "description": "Raised figure holding the tracker and repository SVG: two lanes, a coral branch, yellow leaders and hook bracket, mono captions at 12.5px; swaps to a vertical SVG at 760px. Tracker marks are Simple Icons (CC0) path data.",
+      "html": "<figure class=\"ds-flow\"><svg viewBox=\"0 0 400 80\" role=\"img\" aria-label=\"Diagram\"><path d=\"M20 60 H380\" stroke=\"#30363D\" stroke-width=\"3\" fill=\"none\"/><path d=\"M100 60 C130 60 130 30 160 30 H260 C290 30 290 60 320 60\" stroke=\"#FF7A59\" stroke-width=\"3\" fill=\"none\"/><path d=\"M100 8 V58\" stroke=\"#FFC857\" stroke-width=\"1.5\" stroke-dasharray=\"4 5\"/><text x=\"108\" y=\"16\" fill=\"#FFC857\" font-family=\"ui-monospace,Menlo,monospace\" font-size=\"12.5\">/hermy:start 42</text></svg></figure>",
+      "css": ".ds-flow{margin:0;background:#161B22;border:1px solid #30363D;border-radius:10px;padding:24px}.ds-flow svg{display:block;width:100%;height:auto}"
     }
   ],
   "narrative": {
     "northStar": "The Category Standard",
-    "overview": "A dark developer-tool page executed straight. The first screen proves the claim with a real recorded run, and everything else gets out of its way: near-black ground, raised panels held by hairlines, one warm accent for the single action that matters. There is no costume metaphor and no copy beyond the one-sentence claim in the headline.",
+    "overview": "A dark developer-tool page executed straight. The first screen proves the claim with a real recorded run, and everything else gets out of its way: near-black ground, raised panels held by hairlines, one warm accent for the single action that matters. There is no costume metaphor and no copy beyond the one-sentence claim in the headline. Below the hero, a diagram shows tracker and repository moving in step; its tracker marks are Simple Icons (CC0) path data.",
     "keyCharacteristics": [
-      "Dark, flat, hairline-bordered surfaces; depth by tone, not shadow (one exception, the demo frame).",
-      "One self-hosted sans with character for text and headings; mono only for commands.",
-      "Coral is the action color; it appears on the Copy button, the selected-tab underline, the $ prompt glyph and text selection."
+      "Dark, flat, hairline-bordered surfaces; depth by tone, not shadow (two exceptions, the demo frame and the open menu panel).",
+      "One self-hosted sans with character for text and headings; mono only for commands and the diagram's few captions.",
+      "Coral is the action and claimed-work color: the Copy button, the selected-tab underline, the $ prompt glyph, text selection and, in the diagram, the In Progress pill, the branch and the refused-edit warning."
     ],
     "rules": [
       {
         "name": "The One Action Rule",
-        "body": "Coral marks the install action and its prompt glyph; no other control takes it.",
+        "body": "Coral marks the install action and its prompt glyph; no other control takes it. In the diagram it also marks the claimed work (In Progress pill, branch) and the refusal; never a control fill elsewhere.",
         "section": "colors"
       },
       {
@@ -302,12 +358,12 @@
       },
       {
         "name": "The Mono-For-Commands Rule",
-        "body": "Mono type is for text a visitor copies or runs; headings and prose stay in the sans.",
+        "body": "Mono type is for text a visitor copies or runs, and the diagram's few commands and short captions; headings, labels and prose stay in the sans.",
         "section": "typography"
       },
       {
         "name": "The One Lift Rule",
-        "body": "Only the demo frame carries a shadow.",
+        "body": "Only the demo frame and the open menu panel, the two things that sit above other content, carry a shadow.",
         "section": "elevation"
       }
     ],
@@ -315,13 +371,16 @@
       "Do keep coral for the install action and the `$` glyph.",
       "Do separate surfaces with raised (#161B22) and a #30363D hairline at 8 to 10px radius.",
       "Do set commands in the mono stack and everything else in Bricolage Grotesque.",
-      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame and the Pause demo button is hidden."
+      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame, the Pause demo button is hidden and the diagram is shown finished with no spinner or dot.",
+      "Do keep diagram text at full size and give each layout (wide, vertical at 760px) its own viewBox rather than scaling one down.",
+      "Do keep the menu panel's links full width with 15px vertical padding as tap targets."
     ],
     "donts": [
-      "Don't add shadows to cards or controls; the demo frame is the only lift.",
-      "Don't use navy outside the demo frame or yellow for anything but focus, skip link and confirmed state.",
+      "Don't add shadows to cards, controls or the diagram; only the demo frame and the open menu panel lift.",
+      "Don't use navy outside the demo frame, or yellow for anything but focus, skip link, confirmed state and the diagram's leader lines, hook bracket and motion marks.",
       "Don't give Pause demo or any secondary control a fill or coral; ghost, muted, 1px border.",
-      "Don't put mono in headings or prose."
+      "Don't put mono in headings or prose; in the diagram it is for the few commands and captions alone.",
+      "Don't give the focus ring a border-radius."
     ]
   }
 }
