@@ -124,7 +124,7 @@ components:
   menu-panel:
     backgroundColor: "{colors.raised}"
     textColor: "{colors.ink}"
-    padding: "4px 20px 12px"
+    padding: "4px clamp(20px, 4.5vw, 64px) 12px"
 ---
 
 # Design System: hermy
@@ -160,7 +160,7 @@ A cool near-black ground with blue-grey neutrals, one coral accent and one yello
 - **Night Ground** (#0D1117): page background, tab strip, text on coral and yellow.
 - **Raised Slate** (#161B22): install block, selected tab, terminal title bar, fact cards.
 - **Border Slate** (#30363D): borders on every raised surface, the terminal-bar dots.
-- **Hairline** (#21262D): nav and footer rules only.
+- **Hairline** (#21262D): the nav and footer rules, the diagram's lane boxes and the dividers between menu panel rows.
 - **Ink** (#E6EDF3): headings, commands, hovered links.
 - **Muted Ink** (#9DA7B3): agents line, nav links, docs line, tabs at rest, card body, footer, diagram captions and the tracker marks.
 
@@ -183,7 +183,7 @@ A cool near-black ground with blue-grey neutrals, one coral accent and one yello
 - **Label** (500, 14.5px): install tabs; 13px for the Pause demo button.
 - **Command** (mono 14.5px, 1.85): install lines and inline `code` (14px).
 - **Diagram label** (600, 15px) for node names, chips at 500 14px; **diagram caption** (mono 12.5px, muted, yellow for leader lines, coral for the refusal): short commands and captions in the SVG. Reviewer note: 12.5px is small; the user accepted it as approved.
-- Diagram text is real SVG text at full size, never scaled down: the wide and vertical diagrams each use their own viewBox so labels stay at these sizes.
+- Diagram text is real SVG text. The wide diagram's 1320-unit viewBox scales with its figure (about 0.94x at 1440px, smaller on narrower screens down to 760px, where labels shrink with it); the vertical one (316-unit viewBox) draws 1:1 from a 360px viewport.
 
 ### Named Rules
 **The Mono-For-Commands Rule.** Mono type is for text a visitor copies or runs, and the diagram's few commands and short captions; headings, labels and prose stay in the sans.
@@ -203,7 +203,7 @@ Flat by default. Depth is tonal: ground, then raised (#161B22) with a 1px #30363
 
 ## Shapes
 
-Soft but disciplined corners: 10px on containers (install block, terminal frame, fact cards, diagram figure and its lane boxes), 8px on the Copy button, Menu button and skip link, 7px on tab tops, 6px on the Pause demo button, full pills (17px on 34px) for the diagram's status chips. Focus rings are square: `:focus-visible` sets an outline and offset and no border-radius. Borders are 1px hairlines. The terminal title bar carries three 12px circles in border slate (decorative, no traffic-light colors).
+Soft but disciplined corners: 10px on containers (install block, terminal frame, fact cards, diagram figure and its lane boxes), 8px on the Copy button, Menu button and skip link, 7px on tab tops, 6px on the Pause demo button, full pills (17px on 34px) for the diagram's status chips. The focus ring sets no radius of its own: `:focus-visible` sets an outline and offset, and current browsers draw the outline along the control's own border-radius, so the Copy button's ring is rounded. Borders are 1px hairlines. The terminal title bar carries three 12px circles in border slate (decorative, no traffic-light colors).
 
 ## Components
 
@@ -211,17 +211,17 @@ Soft but disciplined corners: 10px on containers (install block, terminal frame,
 - **Shape:** 8px radius.
 - **Copy install (primary):** coral fill, ground-colored text, 600 weight 16px, padding 13px 22px.
 - **Hover / Active:** lightens to #FF9276; pressed shifts 1px down. After copying, the fill becomes shell yellow and the label reads "Copied" for 2 seconds.
-- **Focus:** 2px shell-yellow outline, 3px offset, on every focusable element (`:focus-visible`); the ring has no border-radius.
+- **Focus:** 2px shell-yellow outline, 3px offset, on every focusable element (`:focus-visible`); the ring sets no border-radius and follows the control's own.
 - **Pause demo (ghost):** no fill, muted 13px sans label at 500, 1px border-slate border, 6px radius, padding 7px 11px, pushed to the bar's right edge. Hover brightens the label to ink and the border to muted ink (150ms). It stays quiet so coral remains the one action. Shown only with JS and hidden under `prefers-reduced-motion`; it swaps the demo for a still and its label becomes "Play demo".
 
 ### Install tabs
 Three tabs (Claude Code, Copilot CLI, Other agents) on a ground-colored strip inside the raised install block. At rest muted; selected is ink on raised with a 2px coral inset underline. Arrow keys move between tabs. Without JS all panels show stacked and the tabs and button hide.
 
 ### Terminal frame
-A 10px-radius frame with a #161B22 title bar (three dots, mono label `/hermy:start 1`) over a navy ground holding the demo as a `<picture>`: the 860:608 GIF by default, a 455:725 narrow GIF at 640px and below, and a still PNG under `prefers-reduced-motion` (`demo-narrow-still.png`, 455:725, at 640px and below, `demo-still.png` above; reduced motion wins over width). The bar also holds the Pause demo ghost button at its right; paused swaps the GIF for the matching still. Rises in on load (600ms).
+A 10px-radius frame with a #161B22 title bar (three dots, mono label `/hermy:start <issue>`) over a navy ground holding the demo as a `<picture>`: the 860:608 GIF by default, a 455:725 narrow GIF at 640px and below, and a still PNG under `prefers-reduced-motion` (`demo-narrow-still.png`, 455:725, at 640px and below, `demo-still.png` above; reduced motion wins over width). The bar also holds the Pause demo ghost button at its right; paused swaps the GIF for the matching still. Rises in on load (600ms).
 
 ### Diagram (tracker and repository)
-One raised 10px figure with two lanes on a ground fill and hairline border: Tracker above, Repository below. Tracker lane: status pills Open, In Progress (coral fill, ground text), PR open, Closed (ground fill, border-slate outline, ink text) on a 3px border-slate line, with the GitHub, GitLab and Jira marks as 16px inline SVG in muted ink beside their names. Repository lane: `main` as a 3px border-slate line, the issue's branch as a 3px coral curve that leaves it and rejoins at merge, step rings (Worktree, Planned, Implemented, ...) in ground with a coral stroke, a yellow dashed bracket over them naming the hook, yellow dashed leaders from the tracker to the repository (`/hermy:start 42`, `/hermy:ship`, merge), a yellow spinner on the review step and a yellow dot travelling the branch. A coral cross and caption mark the refused edit with no claimed issue. Labels 15px 600 sans; the few commands and captions in 12.5px mono. The lines draw in and nodes pop in when the section runs; reduced motion shows the finished diagram and drops the spinner and dot. Below 760px a vertical SVG of the same content replaces it. The figure carries an `aria-label` describing the whole flow.
+One raised 10px figure with two lanes on a ground fill and hairline border: Tracker above, Repository below. Tracker lane: status pills Open, In Progress (coral fill, ground text), PR open, Closed (ground fill, border-slate outline, ink text) on a 3px border-slate line, with the GitHub, GitLab and Jira marks as 16px inline SVG in muted ink beside their names. Repository lane: `main` as a 3px border-slate line, the issue's branch as a 3px coral curve that leaves it and rejoins at merge, step rings (Worktree, Planned, Implemented, ...) in ground with a coral stroke, a solid yellow bracket over them naming the hook, yellow dashed leaders from the tracker to the repository (`/hermy:start 42`, `/hermy:ship`, merge), a yellow spinner on the review step and a yellow dot travelling the branch. A coral cross and caption mark the refused edit with no claimed issue. Labels 15px 600 sans; the few commands and captions in 12.5px mono. The lines draw in and nodes pop in when the section runs; reduced motion shows the finished diagram, with the spinner still and the dot hidden. Below 760px a vertical SVG of the same content replaces it. Each SVG carries `role="img"` and an `aria-label` describing the whole flow.
 **Provenance:** the GitHub, GitLab and Jira marks are inline SVG path data from Simple Icons (CC0), fetched from `https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/<name>.svg` and filled with muted ink.
 
 ### Fact cards
@@ -239,8 +239,8 @@ With JS at 720px and below the links hide behind a Menu button: ghost, 15px 500 
 - **Do** keep coral for the install action and the `$` glyph.
 - **Do** separate surfaces with raised (#161B22) and a #30363D hairline at 8 to 10px radius.
 - **Do** set commands in the mono stack and everything else in Bricolage Grotesque.
-- **Do** honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame, the Pause demo button is hidden and the diagram is shown finished with no spinner or dot.
-- **Do** keep diagram text at full size and give each layout (wide, vertical at 760px) its own viewBox rather than scaling one down.
+- **Do** honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame, the Pause demo button is hidden and the diagram is shown finished, the spinner still and the dot hidden.
+- **Do** give each layout (wide, vertical at 760px) its own viewBox, so the vertical diagram draws its text at full size and the wide one scales no smaller than its 760px floor.
 - **Do** keep tap targets at the menu panel's full width and 15px padding.
 
 ### Don't:
@@ -248,4 +248,4 @@ With JS at 720px and below the links hide behind a Menu button: ghost, 15px 500 
 - **Don't** use navy outside the demo frame, or yellow for anything but focus, skip link, confirmed state and the diagram's leader lines, hook bracket and motion marks.
 - **Don't** give Pause demo or any secondary control a fill or coral; ghost, muted, 1px border.
 - **Don't** put mono in headings or prose; in the diagram it is for the few commands and captions alone.
-- **Don't** give the focus ring a border-radius.
+- **Don't** give the focus ring a border-radius of its own.

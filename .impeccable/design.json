@@ -236,7 +236,7 @@
       {
         "name": "diagram-spin",
         "value": "2400ms linear infinite, with a dot travelling the branch",
-        "purpose": "Yellow spinner on the review step and moving dot; removed under reduced motion."
+        "purpose": "Yellow spinner on the review step and moving dot; under reduced motion the spinner holds still and the dot is hidden."
       },
       {
         "name": "menu",
@@ -293,7 +293,7 @@
       "kind": "custom",
       "refersTo": "terminal-frame",
       "description": "Frame for the recorded run: raised title bar with a Pause demo ghost button over a navy ground, the page's one shadow.",
-      "html": "<figure class=\"ds-term\"><div class=\"ds-bar\"><i></i><i></i><i></i><span>/hermy:start 1</span><button class=\"ds-pause\" type=\"button\">Pause demo</button></div><div class=\"ds-screen\"></div></figure>",
+      "html": "<figure class=\"ds-term\"><div class=\"ds-bar\"><i></i><i></i><i></i><span>/hermy:start &lt;issue&gt;</span><button class=\"ds-pause\" type=\"button\">Pause demo</button></div><div class=\"ds-screen\"></div></figure>",
       "css": ".ds-term{margin:0;border:1px solid #30363D;border-radius:10px;overflow:hidden;background:#1B2A4A;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)}.ds-bar{min-height:36px;padding:6px 14px;background:#161B22;display:flex;align-items:center;gap:8px;border-bottom:1px solid #30363D}.ds-bar i{width:12px;height:12px;border-radius:50%;background:#30363D}.ds-bar span{margin-left:8px;font:12.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9DA7B3}.ds-screen{aspect-ratio:860/608}.ds-bar .ds-pause{margin-left:auto}"
     },
     {
@@ -371,8 +371,8 @@
       "Do keep coral for the install action and the `$` glyph.",
       "Do separate surfaces with raised (#161B22) and a #30363D hairline at 8 to 10px radius.",
       "Do set commands in the mono stack and everything else in Bricolage Grotesque.",
-      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame, the Pause demo button is hidden and the diagram is shown finished with no spinner or dot.",
-      "Do keep diagram text at full size and give each layout (wide, vertical at 760px) its own viewBox rather than scaling one down.",
+      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame, the Pause demo button is hidden and the diagram is shown finished, the spinner still and the dot hidden.",
+      "Do give each layout (wide, vertical at 760px) its own viewBox, so the vertical diagram draws its text at full size and the wide one scales no smaller than its 760px floor.",
       "Do keep the menu panel's links full width with 15px vertical padding as tap targets."
     ],
     "donts": [
@@ -380,7 +380,7 @@
       "Don't use navy outside the demo frame, or yellow for anything but focus, skip link, confirmed state and the diagram's leader lines, hook bracket and motion marks.",
       "Don't give Pause demo or any secondary control a fill or coral; ghost, muted, 1px border.",
       "Don't put mono in headings or prose; in the diagram it is for the few commands and captions alone.",
-      "Don't give the focus ring a border-radius."
+      "Don't give the focus ring a border-radius of its own."
     ]
   }
 }
