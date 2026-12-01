@@ -1,40 +1,234 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T12:00:00Z",
+  "generatedAt": "2026-12-01T13:00:00Z",
   "title": "Design System: hermy",
-  "seededFrom": { "seed": "seed:bb78046bd4f68baa", "form": "standard", "scope": "direction", "mode": "persuade" },
+  "seededFrom": {
+    "seed": "seed:bb78046bd4f68baa",
+    "form": "standard",
+    "scope": "direction",
+    "mode": "persuade"
+  },
   "extensions": {
     "colorMeta": {
-      "ground": { "role": "neutral", "displayName": "Night Ground", "canonical": "#0D1117", "tonalRamp": ["#05070A", "#0D1117", "#161B22", "#21262D", "#30363D", "#6E7681", "#9DA7B3", "#E6EDF3"] },
-      "raised": { "role": "neutral", "displayName": "Raised Slate", "canonical": "#161B22", "tonalRamp": ["#0D1117", "#12161D", "#161B22", "#1C222B", "#21262D", "#30363D", "#484F58", "#6E7681"] },
-      "line": { "role": "neutral", "displayName": "Border Slate", "canonical": "#30363D", "tonalRamp": ["#161B22", "#21262D", "#2A3038", "#30363D", "#3D444D", "#484F58", "#6E7681", "#9DA7B3"] },
-      "hair": { "role": "neutral", "displayName": "Hairline", "canonical": "#21262D", "tonalRamp": ["#0D1117", "#161B22", "#1B2028", "#21262D", "#2A3038", "#30363D", "#3D444D", "#484F58"] },
-      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#E6EDF3", "tonalRamp": ["#484F58", "#6E7681", "#9DA7B3", "#B8C1CB", "#CDD5DD", "#E6EDF3", "#F0F4F8", "#FFFFFF"] },
-      "muted": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#9DA7B3", "tonalRamp": ["#30363D", "#484F58", "#6E7681", "#8590A0", "#9DA7B3", "#B8C1CB", "#CDD5DD", "#E6EDF3"] },
-      "crab": { "role": "primary", "displayName": "Crab Coral", "canonical": "#FF7A59", "tonalRamp": ["#4A1D12", "#7A2E1C", "#B04228", "#E5583A", "#FF7A59", "#FF9276", "#FFB4A1", "#FFD9D0"] },
-      "crab-hi": { "role": "primary", "displayName": "Crab Coral Light", "canonical": "#FF9276", "tonalRamp": ["#7A2E1C", "#B04228", "#E5583A", "#FF7A59", "#FF9276", "#FFB4A1", "#FFD9D0", "#FFEDE8"] },
-      "shell": { "role": "secondary", "displayName": "Shell Yellow", "canonical": "#FFC857", "tonalRamp": ["#4D3A0A", "#7A5C10", "#B3891A", "#E6AE30", "#FFC857", "#FFD680", "#FFE5AB", "#FFF3D6"] },
-      "navy": { "role": "tertiary", "displayName": "Demo Navy", "canonical": "#1B2A4A", "tonalRamp": ["#0A1020", "#101A30", "#1B2A4A", "#2A3F6B", "#3D568D", "#5C74A8", "#8497C4", "#B5C1DD"] }
+      "ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#0D1117",
+        "tonalRamp": [
+          "#05070A",
+          "#0D1117",
+          "#161B22",
+          "#21262D",
+          "#30363D",
+          "#6E7681",
+          "#9DA7B3",
+          "#E6EDF3"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised Slate",
+        "canonical": "#161B22",
+        "tonalRamp": [
+          "#0D1117",
+          "#12161D",
+          "#161B22",
+          "#1C222B",
+          "#21262D",
+          "#30363D",
+          "#484F58",
+          "#6E7681"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Border Slate",
+        "canonical": "#30363D",
+        "tonalRamp": [
+          "#161B22",
+          "#21262D",
+          "#2A3038",
+          "#30363D",
+          "#3D444D",
+          "#484F58",
+          "#6E7681",
+          "#9DA7B3"
+        ]
+      },
+      "hair": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#21262D",
+        "tonalRamp": [
+          "#0D1117",
+          "#161B22",
+          "#1B2028",
+          "#21262D",
+          "#2A3038",
+          "#30363D",
+          "#3D444D",
+          "#484F58"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#E6EDF3",
+        "tonalRamp": [
+          "#484F58",
+          "#6E7681",
+          "#9DA7B3",
+          "#B8C1CB",
+          "#CDD5DD",
+          "#E6EDF3",
+          "#F0F4F8",
+          "#FFFFFF"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#9DA7B3",
+        "tonalRamp": [
+          "#30363D",
+          "#484F58",
+          "#6E7681",
+          "#8590A0",
+          "#9DA7B3",
+          "#B8C1CB",
+          "#CDD5DD",
+          "#E6EDF3"
+        ]
+      },
+      "crab": {
+        "role": "primary",
+        "displayName": "Crab Coral",
+        "canonical": "#FF7A59",
+        "tonalRamp": [
+          "#4A1D12",
+          "#7A2E1C",
+          "#B04228",
+          "#E5583A",
+          "#FF7A59",
+          "#FF9276",
+          "#FFB4A1",
+          "#FFD9D0"
+        ]
+      },
+      "crab-hi": {
+        "role": "primary",
+        "displayName": "Crab Coral Light",
+        "canonical": "#FF9276",
+        "tonalRamp": [
+          "#7A2E1C",
+          "#B04228",
+          "#E5583A",
+          "#FF7A59",
+          "#FF9276",
+          "#FFB4A1",
+          "#FFD9D0",
+          "#FFEDE8"
+        ]
+      },
+      "shell": {
+        "role": "secondary",
+        "displayName": "Shell Yellow",
+        "canonical": "#FFC857",
+        "tonalRamp": [
+          "#4D3A0A",
+          "#7A5C10",
+          "#B3891A",
+          "#E6AE30",
+          "#FFC857",
+          "#FFD680",
+          "#FFE5AB",
+          "#FFF3D6"
+        ]
+      },
+      "navy": {
+        "role": "tertiary",
+        "displayName": "Demo Navy",
+        "canonical": "#1B2A4A",
+        "tonalRamp": [
+          "#0A1020",
+          "#101A30",
+          "#1B2A4A",
+          "#2A3F6B",
+          "#3D568D",
+          "#5C74A8",
+          "#8497C4",
+          "#B5C1DD"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "The h1 only, the whole claim as one sentence." },
-      "title": { "displayName": "Title", "purpose": "Fact-card headings and the wordmark." },
-      "body": { "displayName": "Body", "purpose": "Page text." },
-      "label": { "displayName": "Label", "purpose": "Install tabs." },
-      "command": { "displayName": "Command", "purpose": "Install lines and inline code, the only mono." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "The h1 only, the whole claim as one sentence."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Fact-card headings and the wordmark."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Install tabs."
+      },
+      "command": {
+        "displayName": "Command",
+        "purpose": "Install lines and inline code, the only mono."
+      },
+      "label-sm": {
+        "displayName": "Label Small",
+        "purpose": "Pause demo button."
+      }
     },
     "shadows": [
-      { "name": "demo-lift", "value": "0 30px 60px -20px rgba(0,0,0,.7)", "purpose": "Lifts the demo frame, the page's one shadow." }
+      {
+        "name": "demo-lift",
+        "value": "0 30px 60px -20px rgba(0,0,0,.7)",
+        "purpose": "Lifts the demo frame, the page's one shadow."
+      }
     ],
     "motion": [
-      { "name": "rise", "value": "600ms cubic-bezier(0.16, 1, 0.3, 1), translateY(10px) and opacity in; demo frame delayed 100ms", "purpose": "Entrance for the lede and demo frame; off under reduced motion." },
-      { "name": "state", "value": "150ms on color, background and 1px press translate", "purpose": "Nav links, tabs and the Copy button." },
-      { "name": "copied", "value": "2000ms", "purpose": "Copy button shows Copied in shell yellow, then reverts." }
+      {
+        "name": "rise",
+        "value": "600ms cubic-bezier(0.16, 1, 0.3, 1), translateY(10px) and opacity in; demo frame delayed 100ms",
+        "purpose": "Entrance for the lede and demo frame; off under reduced motion."
+      },
+      {
+        "name": "state",
+        "value": "150ms on color, background and 1px press translate",
+        "purpose": "Nav links, tabs and the Copy button."
+      },
+      {
+        "name": "copied",
+        "value": "2000ms",
+        "purpose": "Copy button shows Copied in shell yellow, then reverts."
+      },
+      {
+        "name": "ghost-hover",
+        "value": "150ms on color and border-color",
+        "purpose": "Pause demo button hover."
+      }
     ],
     "breakpoints": [
-      { "name": "stack", "value": "1000px" },
-      { "name": "compact", "value": "720px" },
-      { "name": "narrow-demo", "value": "640px" }
+      {
+        "name": "stack",
+        "value": "1000px"
+      },
+      {
+        "name": "compact",
+        "value": "720px"
+      },
+      {
+        "name": "narrow-demo",
+        "value": "640px"
+      }
     ]
   },
   "components": [
@@ -45,6 +239,14 @@
       "description": "Primary action: copies the active tab's install lines.",
       "html": "<button class=\"ds-copy\" type=\"button\">Copy install</button>",
       "css": ".ds-copy{font:600 16px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;background:#FF7A59;color:#0D1117;border:0;border-radius:8px;padding:13px 22px;cursor:pointer;transition:background .15s,transform .15s}.ds-copy:hover{background:#FF9276}.ds-copy:active{transform:translateY(1px)}.ds-copy:focus-visible{outline:2px solid #FFC857;outline-offset:3px;border-radius:4px}"
+    },
+    {
+      "name": "Pause Demo Button",
+      "kind": "button",
+      "refersTo": "button-pause",
+      "description": "Ghost control in the terminal bar that swaps the demo for a still; hidden under reduced motion and without JS.",
+      "html": "<button class=\"ds-pause\" type=\"button\">Pause demo</button>",
+      "css": ".ds-pause{font:500 13px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;color:#9DA7B3;background:none;border:1px solid #30363D;border-radius:6px;padding:7px 11px;cursor:pointer;transition:color .15s,border-color .15s}.ds-pause:hover{color:#E6EDF3;border-color:#9DA7B3}.ds-pause:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
     },
     {
       "name": "Install Tabs",
@@ -58,9 +260,9 @@
       "name": "Terminal Frame",
       "kind": "custom",
       "refersTo": "terminal-frame",
-      "description": "Frame for the recorded run: raised title bar over a navy ground, the page's one shadow.",
-      "html": "<figure class=\"ds-term\"><div class=\"ds-bar\"><i></i><i></i><i></i><span>/hermy:start 1</span></div><div class=\"ds-screen\"></div></figure>",
-      "css": ".ds-term{margin:0;border:1px solid #30363D;border-radius:10px;overflow:hidden;background:#1B2A4A;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)}.ds-bar{min-height:36px;padding:6px 14px;background:#161B22;display:flex;align-items:center;gap:8px;border-bottom:1px solid #30363D}.ds-bar i{width:12px;height:12px;border-radius:50%;background:#30363D}.ds-bar span{margin-left:8px;font:12.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9DA7B3}.ds-screen{aspect-ratio:860/608}"
+      "description": "Frame for the recorded run: raised title bar with a Pause demo ghost button over a navy ground, the page's one shadow.",
+      "html": "<figure class=\"ds-term\"><div class=\"ds-bar\"><i></i><i></i><i></i><span>/hermy:start 1</span><button class=\"ds-pause\" type=\"button\">Pause demo</button></div><div class=\"ds-screen\"></div></figure>",
+      "css": ".ds-term{margin:0;border:1px solid #30363D;border-radius:10px;overflow:hidden;background:#1B2A4A;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)}.ds-bar{min-height:36px;padding:6px 14px;background:#161B22;display:flex;align-items:center;gap:8px;border-bottom:1px solid #30363D}.ds-bar i{width:12px;height:12px;border-radius:50%;background:#30363D}.ds-bar span{margin-left:8px;font:12.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9DA7B3}.ds-screen{aspect-ratio:860/608}.ds-bar .ds-pause{margin-left:auto}"
     },
     {
       "name": "Fact Card",
@@ -88,20 +290,37 @@
       "Coral is the action color; it appears on the Copy button, the selected-tab underline, the $ prompt glyph and text selection."
     ],
     "rules": [
-      { "name": "The One Action Rule", "body": "Coral marks the install action and its prompt glyph; no other control takes it.", "section": "colors" },
-      { "name": "The Tone-Not-Shadow Rule", "body": "Surfaces separate by ground, raised and a #30363D hairline, not by shadow.", "section": "colors" },
-      { "name": "The Mono-For-Commands Rule", "body": "Mono type is for text a visitor copies or runs; headings and prose stay in the sans.", "section": "typography" },
-      { "name": "The One Lift Rule", "body": "Only the demo frame carries a shadow.", "section": "elevation" }
+      {
+        "name": "The One Action Rule",
+        "body": "Coral marks the install action and its prompt glyph; no other control takes it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tone-Not-Shadow Rule",
+        "body": "Surfaces separate by ground, raised and a #30363D hairline, not by shadow.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-For-Commands Rule",
+        "body": "Mono type is for text a visitor copies or runs; headings and prose stay in the sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "Only the demo frame carries a shadow.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do keep coral for the install action and the `$` glyph.",
       "Do separate surfaces with raised (#161B22) and a #30363D hairline at 8 to 10px radius.",
       "Do set commands in the mono stack and everything else in Bricolage Grotesque.",
-      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed and the demo shows its still frame."
+      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame and the Pause demo button is hidden."
     ],
     "donts": [
       "Don't add shadows to cards or controls; the demo frame is the only lift.",
       "Don't use navy outside the demo frame or yellow for anything but focus, skip link and confirmed state.",
+      "Don't give Pause demo or any secondary control a fill or coral; ghost, muted, 1px border.",
       "Don't put mono in headings or prose."
     ]
   }

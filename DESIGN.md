@@ -35,6 +35,11 @@ typography:
     fontSize: "14.5px"
     fontWeight: 500
     lineHeight: 1
+  label-sm:
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: 1
   command:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace"
     fontSize: "14.5px"
@@ -42,6 +47,7 @@ typography:
     lineHeight: 1.85
 rounded:
   sm: "4px"
+  control: "6px"
   md: "8px"
   lg: "10px"
 spacing:
@@ -61,6 +67,13 @@ components:
     backgroundColor: "{colors.crab-hi}"
   button-copy-done:
     backgroundColor: "{colors.shell}"
+  button-pause:
+    textColor: "{colors.muted}"
+    typography: "{typography.label-sm}"
+    rounded: "{rounded.control}"
+    padding: "7px 11px"
+  button-pause-hover:
+    textColor: "{colors.ink}"
   install-tab:
     textColor: "{colors.muted}"
     typography: "{typography.label}"
@@ -133,7 +146,7 @@ A cool near-black ground with blue-grey neutrals, one coral accent and one yello
 - **Display** (700, clamp(30px, 3.5vw, 46px), 1.1, -0.02em): the h1, which carries the whole claim as one sentence; balanced wrap.
 - **Title** (650, 20px, 1.25, -0.01em): fact-card headings; the wordmark is 24px at 650.
 - **Body** (400, 17px, 1.55): page text; agents line 16px (muted, capped at 36em), card text 16px, nav and docs line 15.5px (nav 15px at 720px and below), footer 14.5px.
-- **Label** (500, 14.5px): install tabs.
+- **Label** (500, 14.5px): install tabs; 13px for the Pause demo button.
 - **Command** (mono 14.5px, 1.85): install lines and inline `code` (14px).
 
 ### Named Rules
@@ -154,7 +167,7 @@ Flat by default. Depth is tonal: ground, then raised (#161B22) with a 1px #30363
 
 ## Shapes
 
-Soft but disciplined corners: 10px on containers (install block, terminal frame, fact cards), 8px on the Copy button and skip link, 7px on tab tops, 4px on focus outlines. Borders are 1px hairlines. The terminal title bar carries three 12px circles in border slate (decorative, no traffic-light colors).
+Soft but disciplined corners: 10px on containers (install block, terminal frame, fact cards), 8px on the Copy button and skip link, 7px on tab tops, 6px on the Pause demo button, 4px on focus outlines. Borders are 1px hairlines. The terminal title bar carries three 12px circles in border slate (decorative, no traffic-light colors).
 
 ## Components
 
@@ -163,12 +176,13 @@ Soft but disciplined corners: 10px on containers (install block, terminal frame,
 - **Copy install (primary):** coral fill, ground-colored text, 600 weight 16px, padding 13px 22px.
 - **Hover / Active:** lightens to #FF9276; pressed shifts 1px down. After copying, the fill becomes shell yellow and the label reads "Copied" for 2 seconds.
 - **Focus:** 2px shell-yellow outline, 3px offset.
+- **Pause demo (ghost):** no fill, muted 13px sans label at 500, 1px border-slate border, 6px radius, padding 7px 11px, pushed to the bar's right edge. Hover brightens the label to ink and the border to muted ink (150ms). It stays quiet so coral remains the one action. Shown only with JS and hidden under `prefers-reduced-motion`; it swaps the demo for a still and its label becomes "Play demo".
 
 ### Install tabs
 Three tabs (Claude Code, Copilot CLI, Other agents) on a ground-colored strip inside the raised install block. At rest muted; selected is ink on raised with a 2px coral inset underline. Arrow keys move between tabs. Without JS all panels show stacked and the tabs and button hide.
 
 ### Terminal frame
-A 10px-radius frame with a #161B22 title bar (three dots, mono label `/hermy:start 1`) over a navy ground holding the demo as a `<picture>`: the 860:608 GIF by default, a 455:725 narrow GIF at 640px and below, and a still PNG under `prefers-reduced-motion` (which wins over width). Rises in on load (600ms).
+A 10px-radius frame with a #161B22 title bar (three dots, mono label `/hermy:start 1`) over a navy ground holding the demo as a `<picture>`: the 860:608 GIF by default, a 455:725 narrow GIF at 640px and below, and a still PNG under `prefers-reduced-motion` (`demo-narrow-still.png`, 455:725, at 640px and below, `demo-still.png` above; reduced motion wins over width). The bar also holds the Pause demo ghost button at its right; paused swaps the GIF for the matching still. Rises in on load (600ms).
 
 ### Fact cards
 Raised slate, 1px border slate, 10px radius, padding 22px 24px 24px; a 20px title over 16px muted text; three across.
@@ -182,9 +196,10 @@ Raised slate, 1px border slate, 10px radius, padding 22px 24px 24px; a 20px titl
 - **Do** keep coral for the install action and the `$` glyph.
 - **Do** separate surfaces with raised (#161B22) and a #30363D hairline at 8 to 10px radius.
 - **Do** set commands in the mono stack and everything else in Bricolage Grotesque.
-- **Do** honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed and the demo shows its still frame.
+- **Do** honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed and the demo shows its still frame and the Pause demo button is hidden.
 
 ### Don't:
 - **Don't** add shadows to cards or controls; the demo frame is the only lift.
 - **Don't** use navy outside the demo frame or yellow for anything but focus, skip link and confirmed state.
+- **Don't** give Pause demo or any secondary control a fill or coral; ghost, muted, 1px border.
 - **Don't** put mono in headings or prose.
