@@ -465,6 +465,74 @@ if command -v jj >/dev/null; then
   t 0 "jj: and finds a line with any other in a tracked file" oldname "$tmp/old"
   rm -rf "$tmp/old"
 fi
+# The Pages site (#530): each install line on site/index.html (an
+# element whose class attribute holds cmd as a word, in either quote) is a whole line or a whole code span of README.md, and each file
+# the page names, a blob link into this repository or an assets/ path, is a
+# tracked file, so the page cannot drift from the README nor link a file git
+# does not hold. Tracked files as in oldname; a page with no install line or no
+# link fails too.
+sitecheck() (
+  cd "$1" || exit 2
+  if [ -e .git ]; then git ls-files -z; elif [ -d .jj ]; then jj file list -T 'path ++ "\0"'; else exit 2; fi | tr '\0' '\n' > "$tmp/tracked" && [ -s "$tmp/tracked" ] || exit 2
+  pg=site/index.html; grep -qxF "$pg" "$tmp/tracked" || exit 2
+  # Each README code span on a line of its own, backticks stripped, so text between two spans is no span.
+  grep -o '`[^`]*`' README.md | sed 's/^`//; s/`$//' > "$tmp/spans"
+  bad=0; n=0
+  while IFS= read -r c; do
+    n=$((n + 1)); c=$(printf '%s' "$c" | sed 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g')
+    [ -n "$c" ] && { grep -qxF -- "$c" README.md || grep -qxF -- "$c" "$tmp/spans"; } || { echo "not a whole README.md line or code span: $c"; bad=1; }
+  done <<EOF
+$(grep -o '<span class="cmd">[^<]*</span>' "$pg" | sed 's/^<span class="cmd">//; s/<\/span>$//')
+EOF
+  [ "$n" -ge 4 ] || { echo "install lines: $n"; bad=1; }
+  # Every element whose class attribute holds cmd as a word, in either quote, is one install line parsed above.
+  m=$(grep -oE "<[A-Za-z][^>]*class=(\"([^\"]* )?cmd( [^\"]*)?\"|'([^']* )?cmd( [^']*)?')" "$pg" | wc -l | tr -d ' ')
+  [ "$m" -eq "$n" ] || { echo "elements with class cmd: $m, install lines parsed $n"; bad=1; }
+  n=0
+  while IFS= read -r f; do
+    n=$((n + 1)); f=${f%%#*}
+    [ -z "$f" ] || grep -qxF -- "$f" "$tmp/tracked" || { echo "not tracked: $f"; bad=1; }
+  done <<EOF
+$(grep -o 'https://github.com/mnsami/hermy/blob/main/[^"#]*' "$pg" | sed 's|^https://github.com/mnsami/hermy/blob/main/||'; grep -oE "(src|href|srcset)=[\"']?assets/[^\"'#) ]*" "$pg" | sed -E "s/^[a-z]+=[\"']?//"; grep -o 'https://hermy.dev/assets/[^"'"'"'#) ]*' "$pg" | sed 's|^https://hermy.dev/||'; grep -oE "(href=|url\()[\"']?fonts/[^\"'#) ]*" "$pg" | sed -E "s/^[a-z(=]*[\"']?/site\//")
+EOF
+  [ "$n" -ge 5 ] || { echo "links: $n"; bad=1; }
+  exit "$bad"
+)
+t 0 "the site's install lines are README.md lines and every file it names is tracked" sitecheck "$here"
+mkdir "$tmp/site" "$tmp/site/site" "$tmp/site/site/fonts" "$tmp/site/assets"; git init -q "$tmp/site"; touch "$tmp/site/site/fonts/bricolage-grotesque-latin.woff2"
+cp "$here/README.md" "$tmp/site/"; cp "$here/site/index.html" "$tmp/site/site/"; touch "$tmp/site/assets/hermy-social.png" "$tmp/site/assets/hermy.svg" "$tmp/site/assets/hermy-icon.svg" "$tmp/site/assets/demo.gif" "$tmp/site/assets/demo-still.png" "$tmp/site/assets/demo-narrow.gif" "$tmp/site/assets/demo-narrow-still.png"
+printf 'x\n' | tee "$tmp/site/ROADMAP.md" > "$tmp/site/LICENSE"; mkdir -p "$tmp/site/docs"; touch "$tmp/site/docs/enforcement.md" "$tmp/site/docs/threat-model.md"
+git -C "$tmp/site" add -A
+t 0 "the site check passes a page whose install lines and files all hold" sitecheck "$tmp/site"
+sed 's/claude plugin install hermy@hermy</claude plugin install hermy@hermy --force</' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and fails an install line that is not in README.md" sitecheck "$tmp/site"
+sed 's/claude plugin install hermy@hermy</claude plugin install hermy@her</' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and an install line that is only part of a README.md line" sitecheck "$tmp/site"
+sed 's/<span class="cmd">claude plugin install hermy@hermy</<span class="cmd"></' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and an empty install line" sitecheck "$tmp/site"
+sed 's|srcset="assets/demo-still.png"|srcset="assets/nope.png"|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a srcset path git does not track" sitecheck "$tmp/site"
+cp "$here/site/index.html" "$tmp/site/site/index.html"; git -C "$tmp/site" rm -q --cached docs/threat-model.md
+t 1 "and a link to a file git does not track" sitecheck "$tmp/site"
+git -C "$tmp/site" add -A; git -C "$tmp/site" rm -q --cached assets/demo.gif
+t 1 "and an assets/ path git does not track" sitecheck "$tmp/site"
+sed 's/<span class="cmd">claude plugin install hermy@hermy</<span class="cmd">install hermy@hermy</' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and an install line that is only text between two README.md code spans" sitecheck "$tmp/site"
+sed 's|</main>|<i class="cmd">x</i></main>|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a class=cmd element the check did not parse" sitecheck "$tmp/site"
+sed 's|</main>|<i class="x cmd">x</i></main>|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a class with cmd among other words" sitecheck "$tmp/site"
+sed "s|</main>|<i class='cmd'>x</i></main>|" "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a single-quoted class=cmd element" sitecheck "$tmp/site"
+sed 's|https://hermy.dev/assets/hermy-social.png|https://hermy.dev/assets/nope.png|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a hermy.dev/assets/ URL git does not track" sitecheck "$tmp/site"
+sed 's|href="fonts/bricolage-grotesque-latin.woff2"|href="fonts/nope.woff2"|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a font path git does not track" sitecheck "$tmp/site"
+sed "s|srcset=\"assets/demo-still.png\"|srcset='assets/nope.png'|" "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a single-quoted assets/ path git does not track" sitecheck "$tmp/site"
+sed 's|url("fonts/bricolage-grotesque-latin.woff2")|url(fonts/nope.woff2)|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and an unquoted url(fonts/) path git does not track" sitecheck "$tmp/site"
+rm -rf "$tmp/site"
 # onboard is a resumable wizard: the agenda in order, answers saved under the
 # agent dir, a stop on native Windows and on an existing config that names
 # /hermy:config, and no install command for gh (the PR check runs it inside

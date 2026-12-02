@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T15:00:00Z",
+  "title": "Design System: hermy",
+  "seededFrom": {
+    "seed": "seed:bb78046bd4f68baa",
+    "form": "standard",
+    "scope": "direction",
+    "mode": "persuade"
+  },
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#0D1117",
+        "tonalRamp": [
+          "#05070A",
+          "#0D1117",
+          "#161B22",
+          "#21262D",
+          "#30363D",
+          "#6E7681",
+          "#9DA7B3",
+          "#E6EDF3"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised Slate",
+        "canonical": "#161B22",
+        "tonalRamp": [
+          "#0D1117",
+          "#12161D",
+          "#161B22",
+          "#1C222B",
+          "#21262D",
+          "#30363D",
+          "#484F58",
+          "#6E7681"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Border Slate",
+        "canonical": "#30363D",
+        "tonalRamp": [
+          "#161B22",
+          "#21262D",
+          "#2A3038",
+          "#30363D",
+          "#3D444D",
+          "#484F58",
+          "#6E7681",
+          "#9DA7B3"
+        ]
+      },
+      "hair": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#21262D",
+        "tonalRamp": [
+          "#0D1117",
+          "#161B22",
+          "#1B2028",
+          "#21262D",
+          "#2A3038",
+          "#30363D",
+          "#3D444D",
+          "#484F58"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#E6EDF3",
+        "tonalRamp": [
+          "#484F58",
+          "#6E7681",
+          "#9DA7B3",
+          "#B8C1CB",
+          "#CDD5DD",
+          "#E6EDF3",
+          "#F0F4F8",
+          "#FFFFFF"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#9DA7B3",
+        "tonalRamp": [
+          "#30363D",
+          "#484F58",
+          "#6E7681",
+          "#8590A0",
+          "#9DA7B3",
+          "#B8C1CB",
+          "#CDD5DD",
+          "#E6EDF3"
+        ]
+      },
+      "crab": {
+        "role": "primary",
+        "displayName": "Crab Coral",
+        "canonical": "#FF7A59",
+        "tonalRamp": [
+          "#4A1D12",
+          "#7A2E1C",
+          "#B04228",
+          "#E5583A",
+          "#FF7A59",
+          "#FF9276",
+          "#FFB4A1",
+          "#FFD9D0"
+        ]
+      },
+      "crab-hi": {
+        "role": "primary",
+        "displayName": "Crab Coral Light",
+        "canonical": "#FF9276",
+        "tonalRamp": [
+          "#7A2E1C",
+          "#B04228",
+          "#E5583A",
+          "#FF7A59",
+          "#FF9276",
+          "#FFB4A1",
+          "#FFD9D0",
+          "#FFEDE8"
+        ]
+      },
+      "shell": {
+        "role": "secondary",
+        "displayName": "Shell Yellow",
+        "canonical": "#FFC857",
+        "tonalRamp": [
+          "#4D3A0A",
+          "#7A5C10",
+          "#B3891A",
+          "#E6AE30",
+          "#FFC857",
+          "#FFD680",
+          "#FFE5AB",
+          "#FFF3D6"
+        ]
+      },
+      "navy": {
+        "role": "tertiary",
+        "displayName": "Demo Navy",
+        "canonical": "#1B2A4A",
+        "tonalRamp": [
+          "#0A1020",
+          "#101A30",
+          "#1B2A4A",
+          "#2A3F6B",
+          "#3D568D",
+          "#5C74A8",
+          "#8497C4",
+          "#B5C1DD"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The h1 only, the whole claim as one sentence."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Fact-card headings and the wordmark."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Install tabs."
+      },
+      "command": {
+        "displayName": "Command",
+        "purpose": "Install lines and inline code."
+      },
+      "label-sm": {
+        "displayName": "Label Small",
+        "purpose": "Pause motion button."
+      },
+      "diagram-label": {
+        "displayName": "Diagram Label",
+        "purpose": "Node and lane names in the tracker and repository diagram; chips at 500 14px."
+      },
+      "diagram-caption": {
+        "displayName": "Diagram Caption",
+        "purpose": "The diagram's prose captions in Bricolage sans 12.5px; reviewer-noted as small, accepted by the user."
+      },
+      "diagram-command": {
+        "displayName": "Diagram Command",
+        "purpose": "The diagram's commands and paths alone (/hermy:start 42, /hermy:ship, .worktrees/42) in mono 12.5px."
+      }
+    },
+    "shadows": [
+      {
+        "name": "demo-lift",
+        "value": "0 30px 60px -20px rgba(0,0,0,.7)",
+        "purpose": "Lifts the demo frame, the page's one shadow."
+      },
+      {
+        "name": "menu-panel-lift",
+        "value": "0 24px 40px -24px rgba(0,0,0,.8)",
+        "purpose": "Open mobile menu panel overlaying the page; the second and last shadow."
+      }
+    ],
+    "motion": [
+      {
+        "name": "rise",
+        "value": "600ms cubic-bezier(0.16, 1, 0.3, 1), translateY(10px) and opacity in; demo frame delayed 100ms",
+        "purpose": "Entrance for the lede and demo frame; off under reduced motion."
+      },
+      {
+        "name": "state",
+        "value": "150ms on color, background and 1px press translate",
+        "purpose": "Nav links, tabs and the Copy button."
+      },
+      {
+        "name": "copied",
+        "value": "2000ms",
+        "purpose": "Copy button shows Copied in shell yellow, then reverts."
+      },
+      {
+        "name": "ghost-hover",
+        "value": "150ms on color and border-color",
+        "purpose": "Pause motion button hover."
+      },
+      {
+        "name": "diagram-draw",
+        "value": "3s to 3.8s cubic-bezier(0.65, 0, 0.35, 1), stroke-dashoffset on the lines; nodes pop in 500ms cubic-bezier(0.16, 1, 0.3, 1) with translateY(6px)",
+        "purpose": "Diagram lines draw and nodes appear in sequence; reduced motion shows it finished."
+      },
+      {
+        "name": "diagram-spin",
+        "value": "2400ms linear infinite, with a dot travelling the branch",
+        "purpose": "Yellow spinner on the review step and moving dot; under reduced motion the spinner holds still and the dot is hidden."
+      },
+      {
+        "name": "menu",
+        "value": "icon lines 280ms cubic-bezier(0.16, 1, 0.3, 1); panel drop 220ms translateY(-6px)",
+        "purpose": "Menu button morphs to a cross and the link panel drops; off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "1000px"
+      },
+      {
+        "name": "diagram-vertical",
+        "value": "1100px"
+      },
+      {
+        "name": "compact",
+        "value": "720px"
+      },
+      {
+        "name": "narrow-demo",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Copy Button",
+      "kind": "button",
+      "refersTo": "button-copy",
+      "description": "Primary action: copies the active tab's install lines.",
+      "html": "<button class=\"ds-copy\" type=\"button\">Copy install</button>",
+      "css": ".ds-copy{font:600 16px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;background:#FF7A59;color:#0D1117;border:0;border-radius:8px;padding:13px 22px;cursor:pointer;transition:background .15s,transform .15s}.ds-copy:hover{background:#FF9276}.ds-copy:active{transform:translateY(1px)}.ds-copy:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
+    },
+    {
+      "name": "Pause Motion Button",
+      "kind": "button",
+      "refersTo": "button-pause",
+      "description": "Ghost control in the terminal bar that pauses the demo GIF (swapped for a still) and the diagram's dot and review ring; label toggles Pause motion / Play motion; hidden under reduced motion and without JS.",
+      "html": "<button class=\"ds-pause\" type=\"button\">Pause motion</button>",
+      "css": ".ds-pause{font:500 13px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;color:#9DA7B3;background:none;border:1px solid #30363D;border-radius:6px;padding:7px 11px;cursor:pointer;transition:color .15s,border-color .15s}.ds-pause:hover{color:#E6EDF3;border-color:#9DA7B3}.ds-pause:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
+    },
+    {
+      "name": "Install Tabs",
+      "kind": "nav",
+      "refersTo": "install-tab",
+      "description": "Tabs over the install block; selected tab has a coral underline.",
+      "html": "<div class=\"ds-install\"><div class=\"ds-tabs\"><button class=\"ds-tab\" aria-selected=\"true\">Claude Code</button><button class=\"ds-tab\" aria-selected=\"false\">Copilot CLI</button><button class=\"ds-tab\" aria-selected=\"false\">Other agents</button></div><div class=\"ds-panel\"><span class=\"ds-cmd\">claude plugin marketplace add mnsami/hermy</span><span class=\"ds-cmd\">claude plugin install hermy@hermy</span></div></div>",
+      "css": ".ds-install{background:#161B22;border:1px solid #30363D;border-radius:10px;overflow:hidden;color:#E6EDF3}.ds-tabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid #30363D;background:#0D1117}.ds-tab{white-space:nowrap;font:500 14.5px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;color:#9DA7B3;background:none;border:0;padding:11px 14px;border-radius:7px 7px 0 0;cursor:pointer;transition:color .15s,background .15s}.ds-tab:hover{color:#E6EDF3}.ds-tab[aria-selected=true]{color:#E6EDF3;background:#161B22;box-shadow:inset 0 -2px 0 #FF7A59}.ds-panel{padding:16px 18px;font:14.5px/1.85 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.ds-cmd{display:block;white-space:pre}.ds-cmd::before{content:'$ ';color:#FF7A59}"
+    },
+    {
+      "name": "Terminal Frame",
+      "kind": "custom",
+      "refersTo": "terminal-frame",
+      "description": "Frame for the recorded run: raised title bar with a Pause motion ghost button over a navy ground, the page's one shadow.",
+      "html": "<figure class=\"ds-term\"><div class=\"ds-bar\"><i></i><i></i><i></i><span>/hermy:start &lt;issue&gt;</span><button class=\"ds-pause\" type=\"button\">Pause motion</button></div><div class=\"ds-screen\"></div></figure>",
+      "css": ".ds-term{margin:0;border:1px solid #30363D;border-radius:10px;overflow:hidden;background:#1B2A4A;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)}.ds-bar{min-height:36px;padding:6px 14px;background:#161B22;display:flex;align-items:center;gap:8px;border-bottom:1px solid #30363D}.ds-bar i{width:12px;height:12px;border-radius:50%;background:#30363D}.ds-bar span{margin-left:8px;font:12.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9DA7B3}.ds-screen{aspect-ratio:860/608}.ds-bar .ds-pause{margin-left:auto}"
+    },
+    {
+      "name": "Fact Card",
+      "kind": "card",
+      "refersTo": "fact-card",
+      "description": "One of three short facts at the fold.",
+      "html": "<div class=\"ds-fact\"><h2>Its own worktree</h2><p>One issue, one worktree under <code>.worktrees/</code>, so parallel work never shares a checkout.</p></div>",
+      "css": ".ds-fact{background:#161B22;border:1px solid #30363D;border-radius:10px;padding:22px 24px 24px;font-family:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif}.ds-fact h2{font-size:20px;line-height:1.25;font-weight:650;letter-spacing:-.01em;margin:0 0 8px;color:#E6EDF3}.ds-fact p{margin:0;color:#9DA7B3;font-size:16px;line-height:1.55}.ds-fact code{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#E6EDF3}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Wordmark left, five muted text links right, hairline below.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-mark\">hermy</span><ul><li><a href=\"#\">README</a></li><li><a href=\"#\">Enforcement</a></li><li><a href=\"#\">Threat model</a></li><li><a href=\"#\">Roadmap</a></li><li><a href=\"#\">GitHub</a></li></ul></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;gap:24px;height:68px;padding:0 24px;border-bottom:1px solid #21262D;background:#0D1117;color:#E6EDF3;font-family:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif}.ds-mark{font-size:24px;font-weight:650;letter-spacing:-.01em}.ds-nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:15.5px}.ds-nav a{color:#9DA7B3;text-decoration:none;transition:color .15s}.ds-nav a:hover{color:#E6EDF3}.ds-nav a:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
+    },
+    {
+      "name": "Menu Button",
+      "kind": "button",
+      "refersTo": "menu-button",
+      "description": "Ghost Menu button below 720px with JS; aria-expanded toggles a full-width panel of tap-target links.",
+      "html": "<button class=\"ds-menu\" type=\"button\" aria-expanded=\"false\"><svg width=\"18\" height=\"14\" viewBox=\"0 0 18 14\" aria-hidden=\"true\"><line x1=\"1\" y1=\"2\" x2=\"17\" y2=\"2\"/><line x1=\"1\" y1=\"7\" x2=\"17\" y2=\"7\"/><line x1=\"1\" y1=\"12\" x2=\"17\" y2=\"12\"/></svg><span>Menu</span></button>",
+      "css": ".ds-menu{display:inline-flex;align-items:center;gap:9px;font:500 15px/1 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;color:#E6EDF3;background:none;border:1px solid #30363D;border-radius:8px;padding:10px 13px;cursor:pointer;transition:border-color .15s}.ds-menu:hover{border-color:#9DA7B3}.ds-menu svg{display:block}.ds-menu line{stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.ds-menu:focus-visible{outline:2px solid #FFC857;outline-offset:3px}"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "status-pill-active",
+      "description": "Tracker states in the diagram: the active In Progress pill is coral, the rest are outlined; full pills, 34px high.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill\">Open</span><span class=\"ds-pill ds-on\">In Progress</span><span class=\"ds-pill\">PR open</span></div>",
+      "css": ".ds-pills{display:flex;gap:12px;font-family:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif}.ds-pill{height:34px;display:inline-flex;align-items:center;padding:0 16px;border-radius:17px;border:1px solid #30363D;background:#0D1117;color:#E6EDF3;font-weight:600;font-size:15px}.ds-on{background:#FF7A59;border-color:#FF7A59;color:#0D1117}"
+    },
+    {
+      "name": "Flow Diagram Figure",
+      "kind": "card",
+      "refersTo": "flow-figure",
+      "description": "Raised figure holding the tracker and repository SVG: two lanes, a coral branch, yellow leaders and hook bracket, sans captions at 12.5px with only commands and paths in mono; swaps to a vertical SVG (278 wide, drawn 1:1, in a figure shrunk to the drawing and centered, main line named `main`, hook band captioned over two lines, `/hermy:ship` labelled; 280px figure with its border at 760px and below) at 1100px and below. Tracker marks are Simple Icons (CC0) path data.",
+      "html": "<figure class=\"ds-flow\"><svg viewBox=\"0 0 400 80\" role=\"img\" aria-label=\"Diagram\"><path d=\"M20 60 H380\" stroke=\"#30363D\" stroke-width=\"3\" fill=\"none\"/><path d=\"M100 60 C130 60 130 30 160 30 H260 C290 30 290 60 320 60\" stroke=\"#FF7A59\" stroke-width=\"3\" fill=\"none\"/><path d=\"M100 8 V58\" stroke=\"#FFC857\" stroke-width=\"1.5\" stroke-dasharray=\"4 5\"/><text x=\"108\" y=\"16\" fill=\"#FFC857\" font-family=\"ui-monospace,Menlo,monospace\" font-size=\"12.5\">/hermy:start 42</text></svg></figure>",
+      "css": ".ds-flow{margin:0;background:#161B22;border:1px solid #30363D;border-radius:10px;padding:24px}.ds-flow svg{display:block;width:100%;height:auto}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Category Standard",
+    "overview": "A dark developer-tool page executed straight. The first screen proves the claim with a real recorded run, and everything else gets out of its way: near-black ground, raised panels held by hairlines, one warm accent for the single action that matters. There is no costume metaphor and no copy beyond the one-sentence claim in the headline. Below the hero, a diagram shows tracker and repository moving in step; its tracker marks are Simple Icons (CC0) path data.",
+    "keyCharacteristics": [
+      "Dark, flat, hairline-bordered surfaces; depth by tone, not shadow (two exceptions, the demo frame and the open menu panel).",
+      "One self-hosted sans with character for text and headings; mono only for commands and the diagram's commands and paths.",
+      "Coral is the action and claimed-work color: the Copy button, the selected-tab underline, the $ prompt glyph, text selection and, in the diagram, the In Progress pill, the branch and the refused-edit warning."
+    ],
+    "rules": [
+      {
+        "name": "The One Action Rule",
+        "body": "Coral marks the install action and its prompt glyph; no other control takes it. In the diagram it also marks the claimed work (In Progress pill, branch) and the refusal; never a control fill elsewhere.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tone-Not-Shadow Rule",
+        "body": "Surfaces separate by ground, raised and a #30363D hairline, not by shadow.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-For-Commands Rule",
+        "body": "Mono type is for text a visitor copies or runs, and the diagram's commands and paths; headings, labels, captions and prose stay in the sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "Only the demo frame and the open menu panel, the two things that sit above other content, carry a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep coral for the install action and the `$` glyph.",
+      "Do separate surfaces with raised (#161B22) and a #30363D hairline at 8 to 10px radius.",
+      "Do set commands in the mono stack and everything else in Bricolage Grotesque.",
+      "Do honor `prefers-reduced-motion`: the entrance animation and smooth scroll turn off, transitions are removed, the demo shows its still frame, the Pause motion button is hidden and the diagram is shown finished, the spinner still and the dot hidden.",
+      "Do give each layout (wide, vertical at 1100px and below) its own viewBox, so the vertical diagram draws its text at full size and the wide one scales no smaller than about 0.7x.",
+      "Do keep the menu panel's links full width with 15px vertical padding as tap targets."
+    ],
+    "donts": [
+      "Don't add shadows to cards, controls or the diagram; only the demo frame and the open menu panel lift.",
+      "Don't use navy outside the demo frame, or yellow for anything but focus, skip link, confirmed state and the diagram's leader lines, hook bracket and motion marks.",
+      "Don't give Pause motion or any secondary control a fill or coral; ghost, muted, 1px border.",
+      "Don't put mono in headings, prose or diagram captions; in the diagram it is for commands and paths alone.",
+      "Don't give the focus ring a border-radius of its own."
+    ]
+  }
+}
