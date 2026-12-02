@@ -493,7 +493,7 @@ EOF
     n=$((n + 1)); f=${f%%#*}
     [ -z "$f" ] || grep -qxF -- "$f" "$tmp/tracked" || { echo "not tracked: $f"; bad=1; }
   done <<EOF
-$(grep -o 'https://github.com/mnsami/hermy/blob/main/[^"#]*' "$pg" | sed 's|^https://github.com/mnsami/hermy/blob/main/||'; grep -o '\(src\|href\|srcset\)="assets/[^"#]*' "$pg" | sed 's/^[a-z]*="//'; grep -o 'https://hermy.dev/assets/[^"#]*' "$pg" | sed 's|^https://hermy.dev/||'; grep -o '\(href="\|url("\)fonts/[^"#]*' "$pg" | sed 's/^[a-z(=]*"/site\//')
+$(grep -o 'https://github.com/mnsami/hermy/blob/main/[^"#]*' "$pg" | sed 's|^https://github.com/mnsami/hermy/blob/main/||'; grep -oE "(src|href|srcset)=[\"']?assets/[^\"'#) ]*" "$pg" | sed -E "s/^[a-z]+=[\"']?//"; grep -o 'https://hermy.dev/assets/[^"'"'"'#) ]*' "$pg" | sed 's|^https://hermy.dev/||'; grep -oE "(href=|url\()[\"']?fonts/[^\"'#) ]*" "$pg" | sed -E "s/^[a-z(=]*[\"']?/site\//")
 EOF
   [ "$n" -ge 5 ] || { echo "links: $n"; bad=1; }
   exit "$bad"
@@ -528,6 +528,10 @@ sed 's|https://hermy.dev/assets/hermy-social.png|https://hermy.dev/assets/nope.p
 t 1 "and a hermy.dev/assets/ URL git does not track" sitecheck "$tmp/site"
 sed 's|href="fonts/bricolage-grotesque-latin.woff2"|href="fonts/nope.woff2"|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
 t 1 "and a font path git does not track" sitecheck "$tmp/site"
+sed "s|srcset=\"assets/demo-still.png\"|srcset='assets/nope.png'|" "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and a single-quoted assets/ path git does not track" sitecheck "$tmp/site"
+sed 's|url("fonts/bricolage-grotesque-latin.woff2")|url(fonts/nope.woff2)|' "$here/site/index.html" > "$tmp/site/site/index.html"; git -C "$tmp/site" add -A
+t 1 "and an unquoted url(fonts/) path git does not track" sitecheck "$tmp/site"
 rm -rf "$tmp/site"
 # onboard is a resumable wizard: the agenda in order, answers saved under the
 # agent dir, a stop on native Windows and on an existing config that names
