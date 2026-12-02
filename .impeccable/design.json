@@ -336,7 +336,7 @@
       "name": "Flow Diagram Figure",
       "kind": "card",
       "refersTo": "flow-figure",
-      "description": "Raised figure holding the tracker and repository SVG: two lanes, a coral branch, yellow leaders and hook bracket, sans captions at 12.5px with only commands and paths in mono; swaps to a vertical SVG (278 wide, drawn 1:1) at 1100px and below. Tracker marks are Simple Icons (CC0) path data.",
+      "description": "Raised figure holding the tracker and repository SVG: two lanes, a coral branch, yellow leaders and hook bracket, sans captions at 12.5px with only commands and paths in mono; swaps to a vertical SVG (278 wide, drawn 1:1, in a figure shrunk to the drawing and centered, hook band captioned over two lines, `/hermy:ship` labelled) at 1100px and below. Tracker marks are Simple Icons (CC0) path data.",
       "html": "<figure class=\"ds-flow\"><svg viewBox=\"0 0 400 80\" role=\"img\" aria-label=\"Diagram\"><path d=\"M20 60 H380\" stroke=\"#30363D\" stroke-width=\"3\" fill=\"none\"/><path d=\"M100 60 C130 60 130 30 160 30 H260 C290 30 290 60 320 60\" stroke=\"#FF7A59\" stroke-width=\"3\" fill=\"none\"/><path d=\"M100 8 V58\" stroke=\"#FFC857\" stroke-width=\"1.5\" stroke-dasharray=\"4 5\"/><text x=\"108\" y=\"16\" fill=\"#FFC857\" font-family=\"ui-monospace,Menlo,monospace\" font-size=\"12.5\">/hermy:start 42</text></svg></figure>",
       "css": ".ds-flow{margin:0;background:#161B22;border:1px solid #30363D;border-radius:10px;padding:24px}.ds-flow svg{display:block;width:100%;height:auto}"
     }
