@@ -45,7 +45,7 @@ I should be plain about the history. In the skills-only version, no agent broke 
 
 Each layer stops one kind of slip. Each has a limit, and the limits matter more than the layers, so every one is stated here. The full version, one section per layer, is in [How hermy enforces its rules](https://github.com/mnsami/hermy/blob/main/docs/enforcement.md).
 
-**Edit guard.** A hook on Claude's Edit, Write and NotebookEdit tools. It rejects an edit in the project outside `.worktrees/<issue>/`, and an edit inside one before the issue is claimed. Its limit: `.claude/` stays editable, settings files included, and only Claude Code's own prompt holds those. Auto mode and `bypassPermissions` skip that prompt ([settings files](https://github.com/mnsami/hermy/blob/main/docs/enforcement-limits.md#settings-files)). Files outside the project pass. A claim is a lock under `.git/hermy`, and a shell command can rewrite it.
+**Edit guard.** A hook on Claude's Edit, Write and NotebookEdit tools. It rejects an edit in the project outside `.worktrees/<issue>/`, and an edit inside one before the issue is claimed. Its limit: `.claude/` stays editable, settings files included, except `.claude/worktrees/`, which is held to the claim. Only Claude Code's own prompt holds the settings files. Auto mode and `bypassPermissions` skip that prompt ([settings files](https://github.com/mnsami/hermy/blob/main/docs/enforcement-limits.md#settings-files)). Files outside the project pass. A claim is a lock under `.git/hermy`, and a shell command can rewrite it.
 
 **Shell tripwire.** A shell command's writes cannot be predicted from its text, so this layer compares the main checkout before and after each command and reports what changed. Its limit: it reports after the fact and does not read the command, so it refuses no push. It does not see background commands, and a worktree made outside `.worktrees/` and `.claude/worktrees/` is reported only once it exists.
 
@@ -53,7 +53,7 @@ Each layer stops one kind of slip. Each has a limit, and the limits matter more 
 
 **Git hooks.** `/hermy:start` installs a `pre-commit` and a `pre-push` that refuse the default branch and any branch no claimed issue owns. Their limit: `--no-verify` skips them, and jj runs none. A force push of a claimed branch passes.
 
-**Branch protection.** This is yours to set, on GitHub or GitLab. It requires a pull request for the default branch, and it holds when a command edits, commits and pushes in one go. Its limit: it protects nothing until you set it. hermy cannot set it for you, because no MCP tool reads or writes protection. `/hermy:onboard` asks and tells you what to set.
+**Branch protection.** This is yours to set, on GitHub or GitLab. It requires a pull request for the default branch, and it holds when a command edits, commits and pushes in one go. Its limit: it protects nothing until you set it. hermy cannot set it for you, because no MCP tool reads or writes protection. On GitHub, `/hermy:onboard` asks whether the default branch requires a pull request and names the rule and the required check to set. On GitLab it names the protected branch and Pipelines must succeed. On Jira it says nothing, so you set protection by hand.
 
 **PR check.** A GitHub Action, or a GitLab job, named `closes a claimed issue`. It fails a pull request unless it closes an issue that is open and assigned. It goes by the closing reference, not the branch name, so it also holds for a cloud agent, or for a branch hermy did not name. Its limits: it blocks a merge only once you require it. A PR can edit the check's own workflow. Jira has no such check.
 
@@ -63,7 +63,7 @@ The first three run as Claude Code and Copilot CLI hooks, and Copilot CLI has li
 
 hermy is not a sandbox. The hooks stop the common slips and report many shell writes after they happen. An agent that is set on getting round them can. Claims are cooperative: a shell command that writes to `.git/hermy` defeats "only the claiming session may edit or push".
 
-The [threat model](https://github.com/mnsami/hermy/blob/main/docs/threat-model.md) draws the line. In scope is what an agent can do through its tools, inside the host's sandbox, honest mistake or prompt injection alike. Out of scope is anything that needs a shell write the sandbox blocks, no sandbox at all, `bypassPermissions`, a background process, or your own terminal. If a command runs outside the sandbox, one command can switch the local layers off, and hermy does not claim otherwise. The [tripwire's long list of gaps](https://github.com/mnsami/hermy/blob/main/docs/enforcement-limits.md) is written down too.
+The [threat model](https://github.com/mnsami/hermy/blob/main/docs/threat-model.md) draws the line. In scope is what an agent can do through its tools: shell commands inside the host's sandbox and file tools under the edit guard and the host's prompts. The sandbox does not bound Edit or Write. Honest mistakes and prompt injection are both in scope. Out of scope is anything that needs a shell write the sandbox blocks, no sandbox at all, `bypassPermissions`, a background process, or your own terminal. If a command runs outside the sandbox, one command can switch the local layers off, and hermy does not claim otherwise. The [tripwire's long list of gaps](https://github.com/mnsami/hermy/blob/main/docs/enforcement-limits.md) is written down too.
 
 So the hard stops are the two layers you set on the forge: branch protection and the required PR check. Together they send every change to the default branch through a pull request that closes an open, assigned issue. They hold only with the settings the README lists under [how it enforces](https://github.com/mnsami/hermy/blob/main/README.md#how-it-enforces):
 
@@ -72,7 +72,7 @@ So the hard stops are the two layers you set on the forge: branch protection and
 - A required code-owner review on every CI file, since a pull request can edit the check's own workflow.
 - A plan that offers these. A private GitHub repository needs Pro, Team or Enterprise. On GitLab, required approvals and code-owner review need Premium.
 
-Without them, only the local layers hold. On Jira there is no PR check, so branch protection is the only hard layer. `/hermy:onboard` asks whether the default branch requires a pull request (GitHub) and names the rule and the required check for you to set by hand. It names neither the approving review nor the code-owner review, and I would rather say so here than have you find it later.
+Without them, only the local layers hold. On Jira there is no PR check, so branch protection is the only hard layer. On GitHub, `/hermy:onboard` asks whether the default branch requires a pull request and names the rule and the required check for you to set by hand; on GitLab it names the protected branch and Pipelines must succeed; on Jira it says nothing. It names neither the approving review nor the code-owner review, and I would rather say so here than have you find it later.
 
 ## Install
 
