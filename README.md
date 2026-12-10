@@ -14,14 +14,19 @@ Formerly coddy; not affiliated with Coddy Agent (coddy.dev) or Coddy, Inc. (codd
 hermy is an issue-driven workflow for Claude Code. Every change Claude makes is tied to a claimed issue,
 lives in its own worktree and lands through a pull request. The tracker holds the state. The plugin holds the habits.
 
+<p align="center"><img src="assets/demo.gif" alt="A recorded run: /hermy:start claims an issue, plans, implements, hardens and reviews it in its own worktree, then /hermy:ship opens the pull request" width="800"></p>
+
+```bash
+claude plugin marketplace add mnsami/hermy
+claude plugin install hermy@hermy
+```
+
+Then in your project: `/hermy:onboard` → `/hermy:next` → `/hermy:start <issue>` → `/hermy:ship` ([more](#install)).
+
 - Hooks stop the common slips, and report many shell writes after they happen.
 - They are not a sandbox. On GitHub and GitLab, two layers you set by hand ([branch protection and the required PR
   check](#how-it-enforces)) send every change to the default branch through a PR that closes an open, assigned issue,
   if [their settings](#how-it-enforces) are right. Jira has branch protection alone.
-- Install: `claude plugin marketplace add mnsami/hermy`, then `claude plugin install hermy@hermy` ([more](#install)).
-- The flow: `/hermy:onboard` → `/hermy:next` → `/hermy:start <issue>` → `/hermy:ship`.
-
-<p align="center"><img src="assets/demo.gif" alt="A recorded run: /hermy:start claims an issue, plans, implements, hardens and reviews it in its own worktree, then /hermy:ship opens the pull request" width="800"></p>
 
 ```text
 > add a Develop section to the README
