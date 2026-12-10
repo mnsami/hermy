@@ -34,7 +34,7 @@ The story is the owner's: before hermy, an idea was worked through with an LLM a
 - Front matter, dev.to's: `title`, `published: false`, `tags` (four at most), `cover_image: https://hermy.dev/assets/hermy-social.png`, `canonical_url` with the minasami.com post's URL left for the owner to fill in at publish.
 - Body, in this order:
   1. The origin story above, in the owner's terms.
-  2. What hermy does with it: the issue keeps the context (the plan and questions `/hermy:start` posts as comments); one command runs think → plan approval → implement → two hardening passes → code and security review; `/hermy:ship` opens the PR. The demo GIF by its absolute URL, `https://hermy.dev/assets/demo.gif`.
+  2. What hermy does with it: the issue keeps the context (the plan `/hermy:start` posts as an issue comment, and its questions only in a headless run); one command runs think → plan approval → implement → two hardening passes → code and security review; `/hermy:ship` opens the PR. The demo GIF by its absolute URL, `https://hermy.dev/assets/demo.gif`.
   3. Why it is enforced: a prompt is advice; for a loop that runs unattended, the PR has to be the only way out.
   4. The six layers (edit guard, shell tripwire, config lock, git hooks, branch protection, PR check), each in a line or two with its limit, from `README.md`'s "How it enforces" and `docs/enforcement.md`.
   5. What it cannot stop, from `docs/enforcement-limits.md` and `docs/threat-model.md`: not a sandbox; the hard stops are branch protection and the required PR check, and only with the settings the README lists.

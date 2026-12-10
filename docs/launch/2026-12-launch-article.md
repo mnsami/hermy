@@ -47,7 +47,7 @@ Each layer stops one kind of slip. Each has a limit, and the limits matter more 
 
 **Edit guard.** A hook on Claude's Edit, Write and NotebookEdit tools. It rejects an edit in the project outside `.worktrees/<issue>/`, and an edit inside one before the issue is claimed. Its limit: `.claude/` stays editable, settings files included, and only Claude Code's own prompt holds those. Auto mode and `bypassPermissions` skip that prompt ([settings files](https://github.com/mnsami/hermy/blob/main/docs/enforcement-limits.md#settings-files)). Files outside the project pass. A claim is a lock under `.git/hermy`, and a shell command can rewrite it.
 
-**Shell tripwire.** A shell command's writes cannot be predicted from its text, so this layer compares the main checkout before and after each command and reports what changed. Its limit: it reports after the fact and does not read the command, so it refuses no push. It does not see background commands, and a worktree made outside `.worktrees/` is reported only once it exists.
+**Shell tripwire.** A shell command's writes cannot be predicted from its text, so this layer compares the main checkout before and after each command and reports what changed. Its limit: it reports after the fact and does not read the command, so it refuses no push. It does not see background commands, and a worktree made outside `.worktrees/` and `.claude/worktrees/` is reported only once it exists.
 
 **Config lock.** `.hermy.yml` is the switch for the local layers, so a shell command that removes or rewrites it is undone. Its limit: it compares the file around each command only. With the sandbox off, one command can remove the config and every leftover together, and nothing then tells that from a project that was never set up.
 
@@ -72,7 +72,7 @@ So the hard stops are the two layers you set on the forge: branch protection and
 - A required code-owner review on every CI file, since a pull request can edit the check's own workflow.
 - A plan that offers these. A private GitHub repository needs Pro, Team or Enterprise. On GitLab, required approvals and code-owner review need Premium.
 
-Without them, only the local layers hold. On Jira there is no PR check, so branch protection is the only hard layer. `/hermy:onboard` asks about the pull-request rule and the required check. It does not ask for the approving review or the code-owner review, and I would rather say so here than have you find it later.
+Without them, only the local layers hold. On Jira there is no PR check, so branch protection is the only hard layer. `/hermy:onboard` asks whether the default branch requires a pull request (GitHub) and names the rule and the required check for you to set by hand. It names neither the approving review nor the code-owner review, and I would rather say so here than have you find it later.
 
 ## Install
 
