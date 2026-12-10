@@ -9,11 +9,9 @@ canonical_url:
 
 ## Where it came from
 
-Before hermy, I worked every idea through with an LLM. I used a set of skills and plugins to interview the ticket, find the gaps and weigh two or three approaches, until the idea reached an implementation plan and an outcome I could check.
+Before hermy, my normal workflow started with brainstorming. I built up a lot of context, and that context was too valuable to throw away or leave unrecorded. I used certain skills and plugins together with the LLM to brainstorm, bounce ideas around and reach an implementation plan and an outcome.
 
-That context was too valuable to throw away, and it had nowhere to live. The plan sat in a chat window. The reasons behind it sat in the same window. A week later I could not say why I had picked one approach over another.
-
-Then came the implementation, and after it a code review and a security review. I ran those by hand, one after the other, the same loop on every change. After enough changes it was repetitive enough to automate. hermy is that automation.
+Then I ran an implementation phase, then a code review and a security review, all manually. After some time it felt repetitive, and that is what inspired hermy: automating my development process.
 
 ## What hermy does with it
 
@@ -29,19 +27,19 @@ Then one command runs the loop I used to run by hand:
 4. Harden the result, twice.
 5. Run a code review and a security review on the whole diff, fix what is blocking, and repeat up to a set number of rounds.
 
-When that is done, `/hermy:ship` runs the project's verify command, pushes the branch and opens the pull request. That is the only way the change leaves the worktree.
+When that is done, `/hermy:ship` runs the project's verify command, pushes the branch and opens the pull request. The pull request is where the change goes next.
 
 ![A recorded run: /hermy:start claims an issue, plans, implements, hardens and reviews it in its own worktree, then /hermy:ship opens the pull request](https://hermy.dev/assets/demo.gif)
 
-That is a real recorded run in a scratch repository, 67 seconds long. I have no numbers on how much time it saves, and I am not going to make any up.
+That is a real recorded run in a scratch repository, about a minute long. I have no numbers on how much time it saves, and I am not going to make any up.
 
 ## Why it is enforced
 
-I wanted every piece of work to come out as a pull request, and only a pull request, so that I can review the outcome afterwards. I do not want to watch the agent work. I want to read what it produced, in the place I already read code.
+I wanted every piece of work to come out as a pull request, and only a pull request, so that I can review the outcome afterwards.
 
 A loop that runs on its own needs that held by tooling. A line in a prompt is advice. It works until the model is steered off it by a long context, a confusing issue or text it read on a web page. So for a loop that runs unattended, I wanted the pull request to be the only way out, and I wanted something other than the prompt to say so.
 
-I should be plain about the history. In the skills-only version, no agent broke the rules. There was no incident that made me add the hooks. They are there by design, and they went in on the same day as v0.1.0, 2026-10-01.
+I should be plain about the history. In the skills-only version, no agent broke the rules. There was no incident that made me add the hooks. The hooks are there by design: they went in on 2026-10-01, the day of the first commit.
 
 ## The six layers
 
@@ -98,7 +96,7 @@ Plain text, no Markdown, since HN renders none. Replace the placeholder with the
 ```text
 Author here. hermy is a plugin for Claude Code (Copilot CLI works too) that ties every change to a claimed issue, does the work in its own git worktree, and lets it leave only as a pull request.
 
-I built it because I kept doing the same thing by hand: work an idea through with an LLM until it was a plan, then run implementation, code review and security review as a loop on every change. The plan had nowhere to live, so hermy posts it and its questions as comments on the issue, and one command runs the loop.
+I built it because my workflow was repetitive: brainstorm with an LLM until there is a plan, then implementation, code review and security review, all by hand. hermy posts the plan and its questions as comments on the issue, so the context is recorded, and one command runs the loop.
 
 Because the loop runs on its own, I wanted the pull request to be the only way out, held by tooling and not by a prompt. The first version was skills only and no agent broke the rules; the hooks are by design.
 
