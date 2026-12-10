@@ -17,7 +17,7 @@ Then I ran an implementation phase, then a code review and a security review, al
 
 hermy is an issue-driven workflow for Claude Code. Every change is tied to a claimed issue, lives in its own worktree and lands through a pull request. The tracker holds the state. The plugin holds the habits.
 
-The issue keeps the context. When I run `/hermy:start 42`, it claims issue 42 and makes a worktree for it under `.worktrees/42`. It thinks the issue through with me. The plan it settles on, and the questions it had to ask, are posted as comments on the issue. They stay there. If a run stops, running `/hermy:start 42` again resumes from the latest plan comment instead of starting over.
+The issue keeps the context. When I run `/hermy:start 42`, it claims issue 42 and makes a worktree for it under `.worktrees/42`. It thinks the issue through with me. The plan it settles on is posted as a comment on the issue, and in a headless run its questions are too. They stay there. If a run stops, running `/hermy:start 42` again resumes from the latest plan comment instead of starting over.
 
 Then one command runs the loop I used to run by hand:
 
@@ -45,11 +45,11 @@ I should be plain about the history. In the skills-only version, no agent broke 
 
 Each layer stops one kind of slip. Each has a limit, and the limits matter more than the layers, so every one is stated here. The full version, one section per layer, is in [How hermy enforces its rules](https://github.com/mnsami/hermy/blob/main/docs/enforcement.md).
 
-**Edit guard.** A hook on Claude's Edit, Write and NotebookEdit tools. It rejects an edit in the project outside `.worktrees/<issue>/`, and an edit inside one before the issue is claimed. Its limit: `.claude/` stays editable, settings files included, and only Claude Code's own prompt holds those. Files outside the project pass. A claim is a lock under `.git/hermy`, and a shell command can rewrite it.
+**Edit guard.** A hook on Claude's Edit, Write and NotebookEdit tools. It rejects an edit in the project outside `.worktrees/<issue>/`, and an edit inside one before the issue is claimed. Its limit: `.claude/` stays editable, settings files included, and only Claude Code's own prompt holds those. Auto mode and `bypassPermissions` skip that prompt ([settings files](https://github.com/mnsami/hermy/blob/main/docs/enforcement-limits.md#settings-files)). Files outside the project pass. A claim is a lock under `.git/hermy`, and a shell command can rewrite it.
 
 **Shell tripwire.** A shell command's writes cannot be predicted from its text, so this layer compares the main checkout before and after each command and reports what changed. Its limit: it reports after the fact and does not read the command, so it refuses no push. It does not see background commands, and a worktree made outside `.worktrees/` is reported only once it exists.
 
-**Config lock.** `.hermy.yml` is the switch for every other layer, so a shell command that removes or rewrites it is undone. Its limit: it compares the file around each command only. With the sandbox off, one command can remove the config and every leftover together, and nothing then tells that from a project that was never set up.
+**Config lock.** `.hermy.yml` is the switch for the local layers, so a shell command that removes or rewrites it is undone. Its limit: it compares the file around each command only. With the sandbox off, one command can remove the config and every leftover together, and nothing then tells that from a project that was never set up.
 
 **Git hooks.** `/hermy:start` installs a `pre-commit` and a `pre-push` that refuse the default branch and any branch no claimed issue owns. Their limit: `--no-verify` skips them, and jj runs none. A force push of a claimed branch passes.
 
@@ -57,7 +57,7 @@ Each layer stops one kind of slip. Each has a limit, and the limits matter more 
 
 **PR check.** A GitHub Action, or a GitLab job, named `closes a claimed issue`. It fails a pull request unless it closes an issue that is open and assigned. It goes by the closing reference, not the branch name, so it also holds for a cloud agent, or for a branch hermy did not name. Its limits: it blocks a merge only once you require it. A PR can edit the check's own workflow. Jira has no such check.
 
-The first three run as Claude Code and Copilot CLI hooks. The git hooks need a `/hermy:start` run on your machine, and the last two live on your forge.
+The first three run as Claude Code and Copilot CLI hooks, and Copilot CLI has limits of its own ([per host](https://github.com/mnsami/hermy/blob/main/docs/enforcement.md#per-host)). The git hooks need a `/hermy:start` run on your machine, and the last two live on your forge.
 
 ## What it cannot stop
 
@@ -70,7 +70,7 @@ So the hard stops are the two layers you set on the forge: branch protection and
 - No token the agent can reach may change repository settings.
 - A required approving review, with stale approvals dismissed when a new commit is pushed.
 - A required code-owner review on every CI file, since a pull request can edit the check's own workflow.
-- A plan that offers these. A private GitHub repository needs Pro, Team or Enterprise.
+- A plan that offers these. A private GitHub repository needs Pro, Team or Enterprise. On GitLab, required approvals and code-owner review need Premium.
 
 Without them, only the local layers hold. On Jira there is no PR check, so branch protection is the only hard layer. `/hermy:onboard` asks about the pull-request rule and the required check. It does not ask for the approving review or the code-owner review, and I would rather say so here than have you find it later.
 
@@ -96,7 +96,7 @@ Plain text, no Markdown, since HN renders none. Replace the placeholder with the
 ```text
 Author here. hermy is a plugin for Claude Code (Copilot CLI works too) that ties every change to a claimed issue, does the work in its own git worktree, and lets it leave only as a pull request.
 
-I built it because my workflow was repetitive: brainstorm with an LLM until there is a plan, then implementation, code review and security review, all by hand. hermy posts the plan and its questions as comments on the issue, so the context is recorded, and one command runs the loop.
+I built it because my workflow was repetitive: brainstorm with an LLM until there is a plan, then implementation, code review and security review, all by hand. hermy posts the plan as a comment on the issue (in a headless run, its questions too), so the context is recorded, and one command runs the loop.
 
 Because the loop runs on its own, I wanted the pull request to be the only way out, held by tooling and not by a prompt. The first version was skills only and no agent broke the rules; the hooks are by design.
 
