@@ -13,7 +13,7 @@ text{font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif}
 .gd{stroke-width:2;animation:gd 12s linear;animation-iteration-count:3;animation-fill-mode:forwards}
 @keyframes lane{0%{stroke-dashoffset:1}40%{stroke-dashoffset:1}52%{stroke-dashoffset:0}100%{stroke-dashoffset:0}}
 .lane{stroke-dashoffset:0;animation:lane 12s linear;animation-iteration-count:3;animation-fill-mode:forwards}
-@keyframes shl{0%{opacity:0;transform:translateY(-260px)}36%{opacity:0;transform:translateY(-260px)}37%{opacity:1;transform:translateY(-260px)}43%{opacity:1;transform:translateY(0)}100%{opacity:1;transform:translateY(0)}}
+@keyframes shl{0%{opacity:0;transform:translateY(-100px)}36%{opacity:0;transform:translateY(-100px)}37%{opacity:1;transform:translateY(-100px)}43%{opacity:1;transform:translateY(0)}100%{opacity:1;transform:translateY(0)}}
 .shl{opacity:1;animation:shl 12s linear;animation-iteration-count:3;animation-fill-mode:forwards}
 @keyframes rd{0%{opacity:1}65%{opacity:1}66%{opacity:0}100%{opacity:0}}
 .rd{opacity:0;animation:rd 12s linear;animation-iteration-count:3;animation-fill-mode:forwards}
