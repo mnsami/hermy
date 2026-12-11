@@ -215,6 +215,21 @@ Branch protection and the PR check hold only with these ([details](docs/enforcem
 
 If the hooks keep refusing, see the [three ways out](docs/enforcement.md#three-ways-out).
 
+## What it runs
+
+- **Hooks:** the edit guard on each file edit, and the tripwire and config lock around each shell command.
+  In Claude Code, one more at session start refreshes the link the git hooks run hermy through.
+- **In your repository:** `/hermy:start` makes a branch and a worktree, installs git hooks in `.git/hooks/hermy`
+  and points `core.hooksPath` at them, recording the old value. Claims and records go in `.git/hermy`.
+  After a merge, the issue's worktree and local branch are removed.
+- **Network:** git fetches from and pushes to `origin`, and the skills reach your tracker through its MCP server.
+  The hooks make no network calls, and nothing is sent to hermy's authors.
+- **Your commands:** `verify` and `setup` from `.hermy.yml`. `/hermy:onboard` can install `jq` or `jj` if you allow it.
+- **Uninstall:** [leave the workflow](docs/enforcement.md#leaving-the-workflow) in each project first, since its git
+  hooks refuse every commit and push once hermy is gone. Then run `claude plugin uninstall hermy@hermy`.
+
+More detail is in [docs/enforcement.md](docs/enforcement.md).
+
 ## Config
 
 `.hermy.yml` at the project root, written by `/hermy:onboard` and changed by `/hermy:config`:
