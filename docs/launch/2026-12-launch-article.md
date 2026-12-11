@@ -12,7 +12,7 @@ author: Mina Sami
 
 Before hermy, my normal workflow started with brainstorming. I built up a lot of context, and that context was too valuable to throw away or leave unrecorded. I used certain skills and plugins together with the LLM to brainstorm, bounce ideas around and reach an implementation plan and an outcome. Then I ran an implementation phase, then a code review and a security review, all manually. After some time it felt repetitive, and that is what inspired hermy: automating my development process.
 
-<picture><source media="(max-width: 575.98px)" srcset="{{ '/assets/images/hermy/1-manual-loop-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/1-manual-loop.svg' | relative_url }}" alt="Five steps in a loop, brainstorm, plan, implement, code review and security review, run by hand on every change. A hermit crab with no shell walks the loop. The approaches, the reasons and the plan it produces, and the review notes, are recorded by hand, each time." loading="lazy"></picture>
+<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/1-manual-loop-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/1-manual-loop.svg' | relative_url }}" alt="Five steps in a loop, brainstorm, plan, implement, code review and security review, run by hand on every change. A hermit crab with no shell walks the loop. The approaches, the reasons and the plan it produces, and the review notes, are recorded by hand, each time." loading="lazy"></picture>
 
 <p class="text-center text-muted small">Before hermy: five steps by hand, with the context they produced recorded by hand too.</p>
 
@@ -20,7 +20,7 @@ Before hermy, my normal workflow started with brainstorming. I built up a lot of
 
 hermy is an issue-driven workflow for Claude Code. Every change is tied to a claimed issue, lives in its own worktree and lands through a pull request. The tracker holds the state. The plugin holds the habits.
 
-<picture><source media="(max-width: 575.98px)" srcset="{{ '/assets/images/hermy/2-issue-holds-it-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/2-issue-holds-it.svg' | relative_url }}" alt="Issue 42 collects the plan as a comment. Below it, in the .worktrees/42 lane, Hermit the hermit crab, now with its shell on, walks the loop that /hermy:start runs: think, plan, implement, harden twice, review rounds. The lane ends at a pull request you review." loading="lazy"></picture>
+<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/2-issue-holds-it-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/2-issue-holds-it.svg' | relative_url }}" alt="Issue 42 collects the plan as a comment. Below it, in the .worktrees/42 lane, Hermit the hermit crab, now with its shell on, walks the loop that /hermy:start runs: think, plan, implement, harden twice, review rounds. The lane ends at a pull request you review." loading="lazy"></picture>
 
 <p class="text-center text-muted small">The plan stays on the issue, and the loop runs in its own worktree.</p>
 
@@ -44,7 +44,7 @@ That is a real recorded run in a scratch repository, about a minute long. I have
 
 I wanted every piece of work to come out as a pull request, and only a pull request, so that I can review the outcome afterwards.
 
-<picture><source media="(max-width: 575.98px)" srcset="{{ '/assets/images/hermy/3-one-way-out-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/3-one-way-out.svg' | relative_url }}" alt="Hermit carries a README.md edit toward main and the edit guard refuses it: edits belong in an issue worktree, not the main checkout. After /hermy:start 42 Hermit has its shell on, the .worktrees/42 lane is drawn, the edit lands there as a commit, and the change returns to main only through a pull request you review." loading="lazy"></picture>
+<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/3-one-way-out-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/3-one-way-out.svg' | relative_url }}" alt="Hermit carries a README.md edit toward main and the edit guard refuses it: edits belong in an issue worktree, not the main checkout. After /hermy:start 42 Hermit has its shell on, the .worktrees/42 lane is drawn, the edit lands there as a commit, and the change returns to main through a pull request that branch protection and the required PR check enforce, with the settings the README lists." loading="lazy"></picture>
 
 <p class="text-center text-muted small">One layer, the edit guard: it refuses an edit to main, and its limits are below.</p>
 
@@ -56,7 +56,7 @@ I should be plain about the history. In the skills-only version, no agent broke 
 
 Each layer stops one kind of slip. Each has a limit, and the limits matter more than the layers, so every one is stated here. The full version, one section per layer, is in [How hermy enforces its rules](https://github.com/mnsami/hermy/blob/main/docs/enforcement.md).
 
-<picture><source media="(max-width: 575.98px)" srcset="{{ '/assets/images/hermy/4-layers-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/4-layers.svg' | relative_url }}" alt="Four bands above main. Edits: the edit guard refuses an edit outside a claimed worktree, and settings files rest on the host prompt alone. Shell, inside the sandbox: the tripwire reports what a command changed, after the fact, and the config lock puts .hermy.yml back, checking around each command. git: the git hooks refuse main and branches no issue claimed, and --no-verify skips them. Forge, the hard stops: branch protection and the PR check, which hold with the settings the README lists, and only once you set them." loading="lazy"></picture>
+<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/4-layers-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/4-layers.svg' | relative_url }}" alt="Four bands above main. Edits: the edit guard refuses an edit in the project outside a claimed worktree, while files outside the project and .claude/ pass and settings files are held by the host prompt alone. Shell, inside the sandbox: the tripwire reports what a command changed in the main checkout, after the fact, and the config lock puts .hermy.yml back, checking around each command. git: the git hooks refuse main and branches no issue claimed, and --no-verify skips them. Forge, the hard stops: branch protection, and the PR check, which requires that the PR closes an open, assigned issue; both hold with the settings the README lists, and only once you set them." loading="lazy"></picture>
 
 <p class="text-center text-muted small">Each layer with its limit. Only the forge layers are hard stops, with the README settings.</p>
 
@@ -78,7 +78,7 @@ The first three run as Claude Code and Copilot CLI hooks, and Copilot CLI has li
 
 hermy is not a sandbox. The hooks stop the common slips and report many shell writes after they happen. An agent that is set on getting round them can. Claims are cooperative: a shell command that writes to `.git/hermy` defeats "only the claiming session may edit or push".
 
-<picture><source media="(max-width: 575.98px)" srcset="{{ '/assets/images/hermy/5-the-line-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/5-the-line.svg' | relative_url }}" alt="In scope, inside a dashed boundary: shell commands inside the host sandbox, Edit and Write under the edit guard and the host prompts, honest mistakes, and prompt injection. Out of scope: no sandbox at all, bypassPermissions, a background process, and your own terminal. Both lead to branch protection and the required PR check, which still hold, with the settings the README lists." loading="lazy"></picture>
+<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/5-the-line-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/5-the-line.svg' | relative_url }}" alt="In scope, inside a dashed boundary: shell commands inside the host sandbox, Edit and Write under the edit guard and the host prompts, honest mistakes, and prompt injection. Out of scope: no sandbox at all, bypassPermissions, a background process, and your own terminal. Both lead to branch protection and the required PR check, which still hold, with the settings the README lists." loading="lazy"></picture>
 
 <p class="text-center text-muted small">What the threat model covers. The forge layers hold either way, with the README settings.</p>
 
@@ -97,7 +97,7 @@ Without them, only the local layers hold. On Jira there is no PR check, so branc
 
 Two commands install it, then four steps reach a pull request.
 
-<picture><source media="(max-width: 575.98px)" srcset="{{ '/assets/images/hermy/6-install-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/6-install.svg' | relative_url }}" alt="Two install commands, claude plugin marketplace add mnsami/hermy and claude plugin install hermy@hermy, then four steps in your project: /hermy:onboard writes .hermy.yml once, /hermy:next recommends an issue, /hermy:start 42 plans, builds and reviews in .worktrees/42, and /hermy:ship opens the pull request for you to review." loading="lazy"></picture>
+<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/6-install-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/6-install.svg' | relative_url }}" alt="Two install commands, claude plugin marketplace add mnsami/hermy and claude plugin install hermy@hermy, then four steps in your project: /hermy:onboard writes .hermy.yml once, /hermy:next recommends an issue, /hermy:start 42 plans, builds and reviews in .worktrees/42, and /hermy:ship opens the pull request for you to review." loading="lazy"></picture>
 
 <p class="text-center text-muted small">Install, then four commands to a pull request.</p>
 
