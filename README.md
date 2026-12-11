@@ -217,18 +217,18 @@ If the hooks keep refusing, see the [three ways out](docs/enforcement.md#three-w
 
 ## What it runs
 
-- Hooks: `SessionStart` (startup, resume) links `bin/hermy` into plugin data; `PreToolUse` on Edit, Write, NotebookEdit
-  is the edit guard, on Bash it snapshots the main checkout; `PostToolUse`, `PostToolUseFailure` on Bash compare it,
-  restoring `.hermy.yml`. Copilot CLI: the same, without `SessionStart` and `PostToolUseFailure`.
-- `.git`: `start` writes `pre-commit`, `pre-push` (every commit, push) and a pass-through per other hook to
-  `.git/hooks/hermy`, sets `core.hooksPath`, records the old one as `hermy.previousHooksPath` in `.git/config`, adds
-  `.worktrees/` to `.git/info/exclude`, makes the worktree, branch; `ship` sets its upstream; `sweep` deletes the merged
-  branch; `.git/hermy` holds claims and branch records; before the rename, `migrate` moves old claims, `start` removes
-  old hooks, key. Under jj, `start` sets `snapshot.auto-track` in jj's config, outside the project. Snapshots: `TMPDIR`.
-- Network: hooks and hermy's authors: none. `start`, `refresh`, `drop`, `next` fetch `origin`, `ship` pushes, skills use
-  your MCP, `onboard` installs `jq`/`jj` on your yes. `verify`: `start`, `ship`, `refresh`; `setup`: per worktree.
-- Uninstall: [leave the workflow](docs/enforcement.md#leaving-the-workflow) per project first: its git hooks refuse
-  every commit, push once `bin/hermy` is gone; then `claude plugin uninstall hermy@hermy`.
+- **Hooks:** the edit guard on each file edit, and the tripwire and config lock around each shell command.
+  In Claude Code, one more at session start refreshes the link the git hooks run hermy through.
+- **In your repository:** `/hermy:start` makes a branch and a worktree, installs git hooks in `.git/hooks/hermy`
+  and points `core.hooksPath` at them, recording the old value. Claims and records go in `.git/hermy`.
+  After a merge, the issue's worktree and local branch are removed.
+- **Network:** git fetches from and pushes to `origin`, and the skills reach your tracker through its MCP server.
+  The hooks make no network calls, and nothing is sent to hermy's authors.
+- **Your commands:** `verify` and `setup` from `.hermy.yml`. `/hermy:onboard` can install `jq` or `jj` if you allow it.
+- **Uninstall:** [leave the workflow](docs/enforcement.md#leaving-the-workflow) in each project first, since its git
+  hooks refuse every commit and push once hermy is gone. Then run `claude plugin uninstall hermy@hermy`.
+
+More detail is in [docs/enforcement.md](docs/enforcement.md).
 
 ## Config
 
