@@ -217,18 +217,18 @@ If the hooks keep refusing, see the [three ways out](docs/enforcement.md#three-w
 
 ## What it runs
 
-Every hook is a shell script in this repository, run through `scripts/hook.sh`: `SessionStart` (on startup and resume) links
-`bin/hermy` into the plugin's data directory, which the git hooks run; `PreToolUse` on Edit, Write and NotebookEdit is the
-edit guard; `PreToolUse` on Bash takes the tripwire's snapshot; `PostToolUse` and `PostToolUseFailure` on Bash compare it.
-Copilot CLI runs the same three checks. In a project's `.git`, `/hermy:start` writes hooks in `.git/hooks/hermy`, sets
-`core.hooksPath` to them and records the previous value as `hermy.previousHooksPath` in `.git/config`, and keeps claims
-and branch records under `.git/hermy`. It adds `.worktrees/` and what onboard excludes to `.git/info/exclude`, and git
-adds the worktrees and branches. Under jj it sets the workspace's own `snapshot.auto-track`. The tripwire keeps its
-snapshots under `TMPDIR`. The hooks make no network call and nothing is sent to hermy's authors. `start` and `ship` run
-git (or jj) fetch and push against `origin`, and the skills reach the tracker through the MCP server you enabled.
-Your `.hermy.yml` `verify` runs in `start` and `ship`, and its `setup` once in each new worktree. To uninstall, first leave
-the workflow in each project ([steps](docs/enforcement.md#leaving-the-workflow)): the git hooks a started issue left
-refuse every commit and push once the plugin's `bin/hermy` is gone. Then `claude plugin uninstall hermy@hermy`.
+- Hooks, run through `scripts/hook.sh`: `SessionStart` (startup, resume) links `bin/hermy` into the plugin's data
+  directory; `PreToolUse` on Edit, Write and NotebookEdit is the edit guard; `PreToolUse` on Bash snapshots the main
+  checkout; `PostToolUse` and `PostToolUseFailure` on Bash compare it and restore `.hermy.yml` if a command changed it.
+  Copilot CLI runs the guard and tripwire, not `SessionStart`.
+- In `.git`: `/hermy:start` writes hooks to `.git/hooks/hermy`, sets `core.hooksPath` to them, records the old value as
+  `hermy.previousHooksPath` in `.git/config` and adds `.worktrees/` to `.git/info/exclude`, as `onboard` does for its
+  answers and a personal `.hermy.yml`. Claims, branch records and files `sweep` and `drop` move aside are under
+  `.git/hermy`. Under jj, `start` sets `snapshot.auto-track`. Tripwire snapshots go under `TMPDIR`.
+- Network: the hooks make none; nothing goes to hermy's authors. `start`, `refresh`, `drop`, `next` fetch `origin`,
+  `ship` pushes, skills use your MCP server. `verify` runs in `start`, `ship`, `refresh`; `setup` per new worktree.
+- Uninstall: [leave the workflow](docs/enforcement.md#leaving-the-workflow) in each project first, as its git hooks
+  refuse every commit and push once the plugin's `bin/hermy` is gone; then `claude plugin uninstall hermy@hermy`.
 
 ## Config
 
