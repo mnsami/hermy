@@ -217,14 +217,14 @@ If the hooks keep refusing, see the [three ways out](docs/enforcement.md#three-w
 
 ## What it runs
 
-- Hooks, run through `scripts/hook.sh`: `SessionStart` (startup, resume) links `bin/hermy` into the plugin's data
-  directory; `PreToolUse` on Edit, Write and NotebookEdit is the edit guard; `PreToolUse` on Bash snapshots the main
-  checkout; `PostToolUse` and `PostToolUseFailure` on Bash compare it and restore `.hermy.yml` if a command changed it.
-  Copilot CLI runs the guard and tripwire, not `SessionStart`.
+- Hooks (`scripts/hook.sh`): `SessionStart` (startup, resume) links `bin/hermy` into the plugin's data directory;
+  `PreToolUse` on Edit, Write, NotebookEdit is the edit guard, on Bash it snapshots the main checkout; `PostToolUse`
+  and `PostToolUseFailure` on Bash compare it and restore `.hermy.yml` if changed. Copilot CLI: guard and tripwire only.
 - In `.git`: `/hermy:start` writes hooks to `.git/hooks/hermy`, sets `core.hooksPath` to them, records the old value as
-  `hermy.previousHooksPath` in `.git/config` and adds `.worktrees/` to `.git/info/exclude`, as `onboard` does for its
-  answers and a personal `.hermy.yml`. Claims, branch records and files `sweep` and `drop` move aside are under
-  `.git/hermy`. Under jj, `start` sets `snapshot.auto-track`. Tripwire snapshots go under `TMPDIR`.
+  `hermy.previousHooksPath` in `.git/config`, adds `.worktrees/` to `.git/info/exclude` (`onboard` adds its answers and
+  a personal `.hermy.yml`) and makes the worktree (`.git/worktrees`, the branch); `ship` sets its upstream. Claims,
+  branch records, session marks and files `sweep` and `drop` move aside are under `.git/hermy`. Under jj, `start`
+  sets `snapshot.auto-track`. Tripwire snapshots go under `TMPDIR`.
 - Network: the hooks make none; nothing goes to hermy's authors. `start`, `refresh`, `drop`, `next` fetch `origin`,
   `ship` pushes, skills use your MCP server. `verify` runs in `start`, `ship`, `refresh`; `setup` per new worktree.
 - Uninstall: [leave the workflow](docs/enforcement.md#leaving-the-workflow) in each project first, as its git hooks
