@@ -12,9 +12,9 @@ author: Mina Sami
 
 Before hermy, my normal workflow started with brainstorming. I built up a lot of context, and that context was too valuable to throw away or leave unrecorded. I used certain skills and plugins together with the LLM to brainstorm, bounce ideas around and reach an implementation plan and an outcome. Then I ran an implementation phase, then a code review and a security review, all manually. After some time it felt repetitive, and that is what inspired hermy: automating my development process.
 
-<picture><source media="(max-width: 575.98px)" srcset="{{ '/assets/images/hermy/1-manual-loop-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/1-manual-loop.svg' | relative_url }}" alt="Five steps in a loop, brainstorm, plan, implement, code review and security review, run by hand on every change. A hermit crab with no shell walks the loop. The approaches, the reasons and the plan it produces, and the review notes, have nowhere to live and are gone when the chat closes." loading="lazy"></picture>
+<picture><source media="(max-width: 575.98px)" srcset="{{ '/assets/images/hermy/1-manual-loop-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/1-manual-loop.svg' | relative_url }}" alt="Five steps in a loop, brainstorm, plan, implement, code review and security review, run by hand on every change. A hermit crab with no shell walks the loop. The approaches, the reasons and the plan it produces, and the review notes, are recorded by hand, each time." loading="lazy"></picture>
 
-<p class="text-center text-muted small">Before hermy: five steps by hand, and the context they produced had nowhere to live.</p>
+<p class="text-center text-muted small">Before hermy: five steps by hand, with the context they produced recorded by hand too.</p>
 
 ## What hermy does with it
 
