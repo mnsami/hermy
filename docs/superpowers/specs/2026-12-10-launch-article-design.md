@@ -55,7 +55,7 @@ Phones:
 
 ## Decided
 
-- Files in this repository: the post at `docs/launch/2026-12-launch-article.md`; the figures at `assets/launch/1-manual-loop.svg`, `2-issue-holds-it.svg`, `3-one-way-out.svg`, `4-layers.svg`, `5-the-line.svg`, `6-install.svg`, each with its `-narrow.svg` twin. The owner copies the post to the blog's `_posts/` and the figures to its `assets/images/hermy/`; the post's paths are `/assets/images/hermy/<file>.svg`.
+- Files in this repository: the post at `docs/launch/2026-12-launch-article.md`; the figures at `assets/launch/1-manual-loop.svg`, `2-issue-holds-it.svg`, `3-one-way-out.svg`, `4-layers.svg`, `5-the-line.svg`, `6-install.svg`, each with its `-narrow.svg` twin. The owner copies only the text above the post's closing `---` (not the "For the owner" section) to the blog's `_posts/YYYY-MM-DD-<slug>.md`, the date matching the `date` set in the front matter (Jekyll skips a `_posts` file without that prefix), and the figures to its `assets/images/hermy/`; the post's paths are `/assets/images/hermy/<file>.svg`.
 - The drafts the owner saw (figures 1 and 3 with Hermit, figures 4 to 6 as diagrams) are handed to the builder with the plan as the starting point; they are not committed.
 - Front matter: `layout: post`, `title`, `description` (one sentence), `date` left for the owner to set at publish, `categories: [developer-productivity]`, `tags: [claude-code, ai-agents, git, workflow]`, `author: Mina Sami`. The dev.to keys go.
 - Each figure sits right under its section's opening paragraph, with an `alt` that says what it shows in full and a one-line caption under it.

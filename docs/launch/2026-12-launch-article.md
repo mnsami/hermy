@@ -56,7 +56,7 @@ I should be plain about the history. In the skills-only version, no agent broke 
 
 Each layer stops one kind of slip. Each has a limit, and the limits matter more than the layers, so every one is stated here. The full version, one section per layer, is in [How hermy enforces its rules](https://github.com/mnsami/hermy/blob/main/docs/enforcement.md).
 
-<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/4-layers-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/4-layers.svg' | relative_url }}" alt="Four bands above main. Edits: the edit guard refuses an edit in the project outside a claimed worktree, while files outside the project and .claude/ pass and settings files are held by the host prompt alone. Shell, inside the sandbox: the tripwire reports what a command changed in the main checkout, after the fact, and the config lock puts .hermy.yml back, checking around each command. git: the git hooks refuse main and branches no issue claimed, and --no-verify skips them. Forge, the hard stops: branch protection, and the PR check, which requires that the PR closes an open, assigned issue; both hold with the settings the README lists, and only once you set them." loading="lazy"></picture>
+<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/4-layers-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/4-layers.svg' | relative_url }}" alt="Four bands above main. Edits: the edit guard refuses an edit in the project outside a claimed worktree, while files outside the project and .claude/ pass and settings files are held by Claude Code's prompt alone, and Copilot CLI has none. Shell, inside the sandbox: the tripwire reports what a command changed in the main checkout, after the fact, and the config lock puts .hermy.yml back, checking around each command. git: the git hooks refuse main and branches no issue claimed, and --no-verify skips them. Forge, the hard stops: branch protection, and the PR check, which requires that the PR closes an open, assigned issue; both hold with the settings the README lists, and only once you set them." loading="lazy"></picture>
 
 <p class="text-center text-muted small">Each layer with its limit. Only the forge layers are hard stops, with the README settings.</p>
 
@@ -119,7 +119,7 @@ The code, the issues and the full enforcement docs are at [github.com/mnsami/her
 Plain text, no Markdown, since HN renders none. Replace the placeholder with the minasami.com URL before posting.
 
 ```text
-Author here. hermy is a plugin for Claude Code (Copilot CLI works too) that ties every change to a claimed issue, does the work in its own git worktree, and lets it leave only as a pull request.
+Author here. hermy is a plugin for Claude Code (Copilot CLI works too) that ties every change to a claimed issue, does the work in its own git worktree, and has it leave through a pull request, which branch protection and a required PR check enforce, with the settings the README lists.
 
 I built it because my workflow was repetitive: brainstorm with an LLM until there is a plan, then implementation, code review and security review, all by hand. hermy posts the plan as a comment on the issue (in a headless run, its questions too), so the context is recorded, and one command runs the loop.
 
