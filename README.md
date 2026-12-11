@@ -217,18 +217,18 @@ If the hooks keep refusing, see the [three ways out](docs/enforcement.md#three-w
 
 ## What it runs
 
-- Hooks (`scripts/hook.sh`): `SessionStart` (startup, resume) links `bin/hermy` into the plugin's data directory;
-  `PreToolUse` on Edit, Write, NotebookEdit is the edit guard, on Bash it snapshots the main checkout; `PostToolUse`
-  and `PostToolUseFailure` on Bash compare it and restore `.hermy.yml` if changed. Copilot CLI: guard and tripwire only.
-- In `.git`: `/hermy:start` writes hooks to `.git/hooks/hermy`, sets `core.hooksPath` to them, records the old value as
-  `hermy.previousHooksPath` in `.git/config`, adds `.worktrees/` to `.git/info/exclude` (`onboard` adds its answers and
-  a personal `.hermy.yml`) and makes the worktree (`.git/worktrees`, the branch); `ship` sets its upstream. Claims,
-  branch records, session marks and files `sweep` and `drop` move aside are under `.git/hermy`. Under jj, `start`
-  sets `snapshot.auto-track`. Tripwire snapshots go under `TMPDIR`.
-- Network: the hooks make none; nothing goes to hermy's authors. `start`, `refresh`, `drop`, `next` fetch `origin`,
-  `ship` pushes, skills use your MCP server. `verify` runs in `start`, `ship`, `refresh`; `setup` per new worktree.
-- Uninstall: [leave the workflow](docs/enforcement.md#leaving-the-workflow) in each project first, as its git hooks
-  refuse every commit and push once the plugin's `bin/hermy` is gone; then `claude plugin uninstall hermy@hermy`.
+- Hooks: `SessionStart` (startup, resume) links `bin/hermy` into plugin data; `PreToolUse` on Edit, Write, NotebookEdit
+  is the edit guard, on Bash it snapshots the main checkout; `PostToolUse`, `PostToolUseFailure` on Bash compare it,
+  restoring `.hermy.yml`. Copilot CLI: the same, without `SessionStart` and `PostToolUseFailure`.
+- `.git`: `start` writes `pre-commit`, `pre-push` (every commit, push) and a pass-through per other hook to
+  `.git/hooks/hermy`, sets `core.hooksPath`, records the old one as `hermy.previousHooksPath` in `.git/config`, adds
+  `.worktrees/` to `.git/info/exclude`, makes the worktree, branch; `ship` sets its upstream; `sweep` deletes the merged
+  branch; `.git/hermy` holds claims and branch records; before the rename, `migrate` moves old claims, `start` removes
+  old hooks, key. Under jj, `start` sets `snapshot.auto-track` in jj's config, outside the project. Snapshots: `TMPDIR`.
+- Network: hooks and hermy's authors: none. `start`, `refresh`, `drop`, `next` fetch `origin`, `ship` pushes, skills use
+  your MCP, `onboard` installs `jq`/`jj` on your yes. `verify`: `start`, `ship`, `refresh`; `setup`: per worktree.
+- Uninstall: [leave the workflow](docs/enforcement.md#leaving-the-workflow) per project first: its git hooks refuse
+  every commit, push once `bin/hermy` is gone; then `claude plugin uninstall hermy@hermy`.
 
 ## Config
 
