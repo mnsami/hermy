@@ -1569,6 +1569,7 @@ rm -r "$tmp/jo"
 # It is POSIX sh, and runs under macOS's /bin/sh and under dash.
 # under <sh> <verb> <payload> <NAME=value...>: the launcher, run by that sh
 under() { local s=$1 v=$2 p=$3; shift 3; printf %s "$p" | env CLAUDE_PROJECT_DIR="$repo" "$@" "$s" "$here/scripts/hook.sh" "$v"; }
+mkdir -p "$tmp/dirb/bash" "$tmp/first"; printf '#!/bin/sh\n[ "$2" = -c ] || echo first ran\n' > "$tmp/first/bash"; chmod +x "$tmp/first/bash"
 for sh in /bin/sh /bin/dash; do
   [ -x "$sh" ] || continue
   rm -f "$tmp/planted"
@@ -1585,6 +1586,7 @@ for sh in /bin/sh /bin/dash; do
   fn="() { echo fn >> '$tmp/planted'; }"
   t 0 "launcher: under $sh, guard lets the agent dir through past a head, tr and readlink planted and exported as functions" under "$sh" guard "$agent" "PATH=$repo/nm:$tmp/via:$PATH" "BASH_FUNC_head%%=$fn" "BASH_FUNC_tr%%=$fn" "BASH_FUNC_readlink%%=$fn"
   t 1 "launcher: under $sh, and none of them ran" test -e "$tmp/planted"
+  t 0 "launcher: under $sh, runs the first bash on PATH outside the project, past a directory named bash" says '^first ran' under "$sh" guard "$agent" "PATH=$repo/nm:$tmp/dirb:$tmp/first:$PATH"
 done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
@@ -1621,7 +1623,7 @@ for d in badint badbin; do
   t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq head tr readlink "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin"
+rm -r nm nl sub bash git sed jq head tr readlink "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first"
 # git and jj read the user's config from HOME and XDG_CONFIG_HOME: one in the
 # project, whose core.fsmonitor would leave a mark, makes snap refuse before
 # its first git call, in either guard mode, naming the variable, and trip
@@ -1890,6 +1892,9 @@ t 0 "link: with no CLAUDE_PLUGIN_DATA, nothing and exit 0" quiet frun link
 t 0 "link: and no launcher in its own data dir" test -z "$(ls -A "$data")"
 CLAUDE_PLUGIN_DATA="$data" t 0 "link: given its own data dir, nothing and exit 0" quiet frun link
 t 0 "link: and the launcher points at the install's bin/hermy" test "$(readlink "$data/hermy")" = "$(cd "$fake/bin" && pwd -P)/hermy"
+rm "$data/hermy"; cp "$here/scripts/hook.sh" "$fake/scripts/"
+CLAUDE_PLUGIN_DATA="$data" t 0 "link: run by the launcher, as hooks.json has it, nothing and exit 0" quiet /bin/sh "$fake/scripts/hook.sh" link
+t 0 "link: and the launcher handed it CLAUDE_PLUGIN_DATA" test "$(readlink "$data/hermy")" = "$(cd "$fake/bin" && pwd -P)/hermy"
 HERMY_EXEC=/elsewhere/hermy frun create 46 feat/46-thing >/dev/null 2>&1
 t 0 "create: from that install, the hooks run the launcher, an inherited HERMY_EXEC ignored" grep -qxF "c='$(cd "$data" && pwd -P)/hermy'" .git/hooks/hermy/pre-commit
 HERMY_EXEC="$data/hermy" run create 46 feat/46-thing >/dev/null 2>&1
