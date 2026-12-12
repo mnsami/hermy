@@ -1569,7 +1569,7 @@ rm -r "$tmp/jo"
 # It is POSIX sh, and runs under macOS's /bin/sh and under dash.
 # under <sh> <verb> <payload> <NAME=value...>: the launcher, run by that sh
 under() { local s=$1 v=$2 p=$3; shift 3; printf %s "$p" | env CLAUDE_PROJECT_DIR="$repo" "$@" "$s" "$here/scripts/hook.sh" "$v"; }
-mkdir -p "$tmp/dirb/bash" "$tmp/first"; printf '#!/bin/sh\n[ "$2" = -c ] || echo first ran\n' > "$tmp/first/bash"; chmod +x "$tmp/first/bash"
+mkdir -p "$tmp/dirb/bash" "$tmp/first"; printf '#!/bin/sh\n[ "$2" = -c ] || echo "first ran, PATH=$PATH"\n' > "$tmp/first/bash"; chmod +x "$tmp/first/bash"
 for sh in /bin/sh /bin/dash; do
   [ -x "$sh" ] || continue
   rm -f "$tmp/planted"
@@ -1587,6 +1587,7 @@ for sh in /bin/sh /bin/dash; do
   t 0 "launcher: under $sh, guard lets the agent dir through past a head, tr and readlink planted and exported as functions" under "$sh" guard "$agent" "PATH=$repo/nm:$tmp/via:$PATH" "BASH_FUNC_head%%=$fn" "BASH_FUNC_tr%%=$fn" "BASH_FUNC_readlink%%=$fn"
   t 1 "launcher: under $sh, and none of them ran" test -e "$tmp/planted"
   t 0 "launcher: under $sh, runs the first bash on PATH outside the project, past a directory named bash" says '^first ran' under "$sh" guard "$agent" "PATH=$repo/nm:$tmp/dirb:$tmp/first:$PATH"
+  t 0 "launcher: under $sh, hands on an entry holding .. in its physical spelling" says "^first ran, PATH=$(cd "$tmp/first" && pwd -P):" under "$sh" guard "$agent" "PATH=$tmp/dirb/../first:$PATH"
 done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
