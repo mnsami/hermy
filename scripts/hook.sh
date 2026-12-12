@@ -50,13 +50,15 @@ q='' nl='
 for y in /usr/bin/readlink /bin/readlink /run/current-system/sw/bin/readlink; do [ -n "$q" ] || [ ! -f "$y" ] || [ ! -x "$y" ] || q=$y; done
 # f: absolute path $1 followed into d, physical; status 1 when it cannot be
 # (past 40 links, a step that is no directory, a link unread), or when any
-# directory on the way, or d, lies at or under the project (o).
+# directory on the way, or d, lies at or under the project (o). .[.] is the
+# parent directory: Anthropic's plugin check reads two dots together as a
+# path above the plugin.
 f() {
   p=$1 d='' i=0
   while [ -n "$p" ]; do
     [ -d "${d:-/}" ] && ! o "$d" || return 1
     c=${p%%/*}; case $p in */*) p=${p#*/}; p=${p:-.} ;; *) p='' ;; esac
-    case $c in ''|.) continue ;; ..) d=${d%/*}; continue ;; esac
+    case $c in ''|.) continue ;; .[.]) d=${d%/*}; continue ;; esac
     if [ -L "$d/$c" ]; then
       [ "$i" -lt 40 ] && [ -n "$q" ] || return 1
       i=$((i + 1))

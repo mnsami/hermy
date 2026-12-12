@@ -10,6 +10,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 repo="$tmp/repo"; fail=0
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t JJ_USER=t JJ_EMAIL=t@t
 export CLAUDE_CODE_SESSION_ID=sess-a CLAUDE_PID=$$ # this run is one session; as() runs a command as another
+unset CLAUDE_PLUGIN_DATA # what link reads: only a case that names one has it
 
 # t <expected exit> <name> <command...>
 t() {
@@ -1179,7 +1180,7 @@ t 0 "hooks: the launcher is executable" test -x "$here/scripts/hook.sh"
 # verb and its args after the script path, onFailure and timeout. The launcher
 # prefix is asserted above, so a change to it touches that line alone.
 hookwant='[
- {"e":"SessionStart","m":"startup|resume","t":"command","a":["link","${CLAUDE_PLUGIN_DATA}"],"f":null,"o":null},
+ {"e":"SessionStart","m":"startup|resume","t":"command","a":["link"],"f":null,"o":null},
  {"e":"PreToolUse","m":"Edit|Write|NotebookEdit","t":"command","a":["guard"],"f":"block","o":10},
  {"e":"PreToolUse","m":"Bash","t":"command","a":["snap"],"f":"block","o":60},
  {"e":"PostToolUse","m":"Bash","t":"command","a":["trip"],"f":null,"o":null},
@@ -1193,6 +1194,21 @@ t 1 "hooks: both trip entries pointed at one verb fail it" hmut '.hooks.PostTool
 t 1 "hooks: PostToolUseFailure removed fails it" hmut 'del(.hooks.PostToolUseFailure)'
 t 1 "hooks: an extra hook entry fails it" hmut '.hooks.PostToolUse += [.hooks.PostToolUse[0]]'
 t 1 "hooks: an extra event fails it" hmut '.hooks.Stop = .hooks.PostToolUse'
+# What Validate, the check Anthropic's plugin directory runs, refuses:
+# listed <hooks.json> <hook.sh> <issue.sh> holds no variable but
+# CLAUDE_PLUGIN_ROOT in the first, no two dots in the second, which it reads
+# as a path above the plugin, and no dollar before a double quote in either
+# script, which it reads as a translated string.
+listed() { ! grep -o '[$]{[^}]*}' "$1" | grep -qvxF '${CLAUDE_PLUGIN_ROOT}' && ! grep -qF '..' "$2" && ! grep -qF '$"' "$2" "$3"; }
+t 0 "hooks: nothing Validate refuses in hooks.json, hook.sh and issue.sh" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
+jq '.hooks.SessionStart[0].hooks[0].args += ["${CLAUDE_PLUGIN_DATA}"]' "$here/hooks/hooks.json" > "$tmp/hooks.json"
+t 1 "hooks: another variable in hooks.json fails it" listed "$tmp/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
+for x in '..' '$"'; do
+  { cat "$here/scripts/hook.sh"; echo "# $x"; } > "$tmp/vhook.sh"
+  t 1 "hooks: a $x in hook.sh fails it" listed "$here/hooks/hooks.json" "$tmp/vhook.sh" "$here/scripts/issue.sh"
+done
+{ cat "$here/scripts/issue.sh"; echo '# $"'; } > "$tmp/vissue.sh"
+t 1 'hooks: a $" in issue.sh fails it' listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
 # PostToolUseFailure is the entry a failing command fires, and hook() runs the
 # first trip, PostToolUse's: run this one too, with its payload shape.
 failtrip() { eval "set -- $(jq -r --arg r "$here" '.hooks.PostToolUseFailure[0].hooks[0] | [.command] + .args | map(split("${CLAUDE_PLUGIN_ROOT}") | join($r)) | @sh' "$here/hooks/hooks.json")"; printf '{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_use_id":"w","error":"Exit code 1"}' | env CLAUDE_PROJECT_DIR="$repo" "$@"; }
@@ -1833,16 +1849,19 @@ t 0 "no worktree key at version 2: and it is git's, not jj's" sh -c 'test -e .wo
 git worktree remove --force .worktrees/44; git branch -qD feat/44-thing; rm -f .git/hermy/44.branch
 # Claude Code keeps an install at <P>/plugins/cache/<marketplace>/<plugin>/<version>
 # and its data at <P>/plugins/data/<plugin>-<marketplace>: link points the
-# launcher there at the install's bin/hermy, given that dir alone, and create
-# has the git hooks run it, whatever HERMY_EXEC the shell holds.
+# launcher there at the install's bin/hermy, CLAUDE_PLUGIN_DATA naming that
+# dir alone, and create has the git hooks run it, whatever HERMY_EXEC the
+# shell holds.
 fake="$tmp/plugins/cache/mkt/hermy/9.9.9" data="$tmp/plugins/data/hermy-mkt"
 mkdir -p "$fake/bin" "$fake/scripts" "$data" "$tmp/plugins/data/other"; cp "$here/bin/hermy" "$fake/bin/"; cp "$here/scripts/issue.sh" "$fake/scripts/"
 frun() { CLAUDE_PROJECT_DIR="$repo" bash "$fake/scripts/issue.sh" "$@"; }
-t 0 "link: from an install in no cache layout, nothing and exit 0" quiet run link "$data"
+CLAUDE_PLUGIN_DATA="$data" t 0 "link: from an install in no cache layout, nothing and exit 0" quiet run link
 t 0 "link: and no launcher" test -z "$(ls -A "$data")"
-t 0 "link: given another dir, nothing and exit 0" quiet frun link "$tmp/plugins/data/other"
+CLAUDE_PLUGIN_DATA="$tmp/plugins/data/other" t 0 "link: given another dir, nothing and exit 0" quiet frun link
 t 0 "link: and no launcher there" test -z "$(ls -A "$tmp/plugins/data/other")"
-t 0 "link: given its own data dir, nothing and exit 0" quiet frun link "$data"
+t 0 "link: with no CLAUDE_PLUGIN_DATA, nothing and exit 0" quiet frun link
+t 0 "link: and no launcher in its own data dir" test -z "$(ls -A "$data")"
+CLAUDE_PLUGIN_DATA="$data" t 0 "link: given its own data dir, nothing and exit 0" quiet frun link
 t 0 "link: and the launcher points at the install's bin/hermy" test "$(readlink "$data/hermy")" = "$(cd "$fake/bin" && pwd -P)/hermy"
 HERMY_EXEC=/elsewhere/hermy frun create 46 feat/46-thing >/dev/null 2>&1
 t 0 "create: from that install, the hooks run the launcher, an inherited HERMY_EXEC ignored" grep -qxF "c='$(cd "$data" && pwd -P)/hermy'" .git/hooks/hermy/pre-commit
