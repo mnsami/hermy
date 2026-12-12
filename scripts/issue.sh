@@ -61,8 +61,10 @@ HERMY_HOOKS=1
 HERMY_SETTINGS=.github/copilot/settings.json:.github/copilot/settings.local.json
 HERMY_ROOT="${CLAUDE_PROJECT_DIR-}" HERMY_SESSION="${CLAUDE_CODE_SESSION_ID-}" HERMY_PID="${CLAUDE_PID-}" HERMY_AGENT_DIR=.claude
 export HERMY_ROOT HERMY_SESSION HERMY_PID HERMY_AGENT_DIR HERMY_HOOKS HERMY_SETTINGS
-# Claude Code's hook payload as the core's neutral input. The call id and
-# session are read with sed, as the core did, so snap without jq and trip with
+# Claude Code's hook payload as the core's neutral input, mapped by the jq
+# program in hook-in.jq beside this file, a file of its own because the
+# plugin directory's check refuses it inline. The call id and session are
+# read with sed, as the core did, so snap without jq and trip with
 # it name the same snapshot. With jq the session is the payload's top-level
 # session_id while that is a plain word ([A-Za-z0-9_-], as Claude Code's
 # are), which sed reads alike, so a session_id key inside tool_input, the
@@ -70,22 +72,8 @@ export HERMY_ROOT HERMY_SESSION HERMY_PID HERMY_AGENT_DIR HERMY_HOOKS HERMY_SETT
 # sed read it on both branches: its JSON spelling (a \u escape kept, not
 # decoded), control characters dropped, which jq would print as \u escapes
 # on one side alone.
-# paths holds file_path, notebook_path and path (Copilot CLI's), each that is
-# there, so the guard holds the edit to each; a non-null one that is no
-# string fails jq. A tool_input that is a string is Copilot CLI's apply_patch:
-# paths holds every file its Update File, Add File, Delete File and Move to
-# lines name, and none for a string naming none, which the guard refuses.
-# Copilot's parser (codex's) trims whitespace around a hunk header, so a
-# header with leading whitespace counts too, and each path is held as
-# written and trimmed. Split as a plain string, not a regex: jq's regex
-# split is quadratic, and a guard past its timeout lets Copilot's edit through.
-# Trimmed by one match anchored at the start, for the same reason: an
-# unanchored sub of trailing whitespace is quadratic in a run of it inside
-# the path. Even so, reading one costs up to about a second per MiB (a
-# million lines holding "*** "), so a string in a payload over 1 MiB is not
-# read: no paths, which the guard refuses.
-# When jq is missing or fails, the raw payload rides along after a word that
-# is no JSON, so the core's jq fails on it and refuses.
+# When jq or hook-in.jq is missing, or jq fails, the raw payload rides along
+# after a word that is no JSON, so the core's jq fails on it and refuses.
 hermy_in() {
   local r id ss big
   r=$(cat)

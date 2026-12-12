@@ -1201,10 +1201,11 @@ t 1 "hooks: an extra event fails it" hmut '.hooks.Stop = .hooks.PostToolUse'
 # run there carries -p, or is the last exec) or any other program run through
 # one ($ranby: a variable where a command starts, past any assignments),
 # which could be any program, no "${0%/*}/.." on its own in the third, which
-# names the plugin root with no path after it, and no dollar before a double
-# quote in either script, which it reads as a translated string.
+# names the plugin root with no path after it, nor a jq run there by any
+# program but hook-in.jq (hermy_in's, refused inline), and no dollar before a
+# double quote in either script, which it reads as a translated string.
 ranby='(^|[;|&({]|(^| )(then|do|else|!|command|exec)) *([A-Za-z_]+=[^ ]* +)*"?[$][^ ;|&)]*[^ ;|&)*]( |;|[)]|$)'
-listed() { ! grep -o '[$]{[^}]*}' "$1" | grep -qvxF '${CLAUDE_PLUGIN_ROOT}' && ! grep -qF '..' "$2" && ! grep -qE '[$][^ ]* +-p|exec +"?[$]' "$2" && ! grep -qE "$ranby" "$2" && ! grep -qF '"${0%/*}/.."' "$3" && ! grep -qF '$"' "$2" "$3"; }
+listed() { ! grep -o '[$]{[^}]*}' "$1" | grep -qvxF '${CLAUDE_PLUGIN_ROOT}' && ! grep -qF '..' "$2" && ! grep -qE '[$][^ ]* +-p|exec +"?[$]' "$2" && ! grep -qE "$ranby" "$2" && ! grep -qF '"${0%/*}/.."' "$3" && ! grep -E '^[^#]*jqh? ' "$3" | grep -qvF -- '-f "${0%/*}/hook-in.jq"' && ! grep -qF '$"' "$2" "$3"; }
 t 0 "hooks: nothing Validate refuses in hooks.json, hook.sh and issue.sh" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
 jq '.hooks.SessionStart[0].hooks[0].args += ["${CLAUDE_PLUGIN_DATA}"]' "$here/hooks/hooks.json" > "$tmp/hooks.json"
 t 1 "hooks: another variable in hooks.json fails it" listed "$tmp/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
@@ -1216,6 +1217,8 @@ done
 t 1 'hooks: a $" in issue.sh fails it' listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
 { cat "$here/scripts/issue.sh"; echo '# cd -P "${0%/*}/.."'; } > "$tmp/vissue.sh"
 t 1 "hooks: the plugin root on its own in issue.sh fails it" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
+sed "s|-f \"\${0%/[*]}/hook-in.jq\"|'[inputs]'|" "$here/scripts/issue.sh" > "$tmp/vissue.sh"
+t 1 "hooks: hermy_in's jq program inline in issue.sh fails it" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
 # PostToolUseFailure is the entry a failing command fires, and hook() runs the
 # first trip, PostToolUse's: run this one too, with its payload shape.
 failtrip() { eval "set -- $(jq -r --arg r "$here" '.hooks.PostToolUseFailure[0].hooks[0] | [.command] + .args | map(split("${CLAUDE_PLUGIN_ROOT}") | join($r)) | @sh' "$here/hooks/hooks.json")"; printf '{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_use_id":"w","error":"Exit code 1"}' | env CLAUDE_PROJECT_DIR="$repo" "$@"; }
@@ -2064,6 +2067,14 @@ t 2 "shim: guard refuses a path jq cannot read" sh -c "printf '{\"session_id\":\
 shimin() { printf '%s' "$2" | CLAUDE_PROJECT_DIR="$repo" bash "$here/scripts/issue.sh" "$1"; }
 t 2 "shim: guard refuses a payload whose tool_input is not an object" shimin guard '{"session_id":"sess-a","tool_input":["x"]}'
 t 2 "shim: guard refuses two JSON values in one payload" shimin guard '{"session_id":"sess-a","tool_input":{"file_path":"x"}}{"session_id":"sess-a"}'
+# hermy_in's jq program is a file of its own: an install without it refuses
+# an edit it let through, as one without jq does.
+mkdir "$tmp/nof"; cp -R "$here/bin" "$here/scripts" "$tmp/nof/"
+nofin() { printf '{"session_id":"sess-a","tool_input":{"file_path":"%s"}}' "$repo/.claude/x" | CLAUDE_PROJECT_DIR="$repo" bash "$tmp/nof/scripts/issue.sh" guard; }
+t 0 "shim: guard from a copy of the install lets the agent dir through" nofin
+rm "$tmp/nof/scripts/hook-in.jq"
+t 2 "shim: and refuses it once hook-in.jq is missing" saying 'could not read the hook payload with jq' nofin
+rm -rf "$tmp/nof"
 # snap without jq and trip with it must name one snapshot, the call id read by sed on both sides
 sharedid() { printf '{"tool_use_id":"w","session_id":"s","cwd":"%s","tool_input":{"command":"true"}}' "$repo" > "$tmp/w.json"; PATH="$tmp/nojq" run snap < "$tmp/w.json" >/dev/null && o=$(run trip < "$tmp/w.json" 2>&1) && ! grep -q "left no snapshot" <<<"$o"; }
 t 0 "shim: snap without jq and trip with it name the same snapshot" sharedid
