@@ -1197,13 +1197,15 @@ t 1 "hooks: an extra event fails it" hmut '.hooks.Stop = .hooks.PostToolUse'
 # What Validate, the check Anthropic's plugin directory runs, refuses:
 # listed <hooks.json> <hook.sh> <issue.sh> holds no variable but
 # CLAUDE_PLUGIN_ROOT in the first, no two dots in the second, which it reads
-# as a path above the plugin, and no dollar before a double quote in either
-# script, which it reads as a translated string.
-listed() { ! grep -o '[$]{[^}]*}' "$1" | grep -qvxF '${CLAUDE_PLUGIN_ROOT}' && ! grep -qF '..' "$2" && ! grep -qF '$"' "$2" "$3"; }
+# as a path above the plugin, nor a bash run through a variable (every bash
+# run there carries -p, or is the last exec), which could be any program, and
+# no dollar before a double quote in either script, which it reads as a
+# translated string.
+listed() { ! grep -o '[$]{[^}]*}' "$1" | grep -qvxF '${CLAUDE_PLUGIN_ROOT}' && ! grep -qF '..' "$2" && ! grep -qE '[$][^ ]* +-p|exec +"?[$]' "$2" && ! grep -qF '$"' "$2" "$3"; }
 t 0 "hooks: nothing Validate refuses in hooks.json, hook.sh and issue.sh" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
 jq '.hooks.SessionStart[0].hooks[0].args += ["${CLAUDE_PLUGIN_DATA}"]' "$here/hooks/hooks.json" > "$tmp/hooks.json"
 t 1 "hooks: another variable in hooks.json fails it" listed "$tmp/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
-for x in '..' '$"'; do
+for x in '..' '$"' '"$b" -p -c :' 'exec "$b"'; do
   { cat "$here/scripts/hook.sh"; echo "# $x"; } > "$tmp/vhook.sh"
   t 1 "hooks: a $x in hook.sh fails it" listed "$here/hooks/hooks.json" "$tmp/vhook.sh" "$here/scripts/issue.sh"
 done
@@ -1557,12 +1559,19 @@ from "$tmp/jo/.worktrees/x" hook guard "$agent" "CLAUDE_PROJECT_DIR=$tmp/jo/.wor
 t 1 "launcher: from a worktree of a project outside git, ran nothing planted in the project" test -e "$tmp/planted"
 rm -r "$tmp/jo"
 # It is POSIX sh, and runs under macOS's /bin/sh and under dash.
+# under <sh> <verb> <payload> <NAME=value...>: the launcher, run by that sh
+under() { local s=$1 v=$2 p=$3; shift 3; printf %s "$p" | env CLAUDE_PROJECT_DIR="$repo" "$@" "$s" "$here/scripts/hook.sh" "$v"; }
 for sh in /bin/sh /bin/dash; do
   [ -x "$sh" ] || continue
   rm -f "$tmp/planted"
   t 0 "launcher: under $sh, guard lets the agent dir through" sh -c 'printf %s "$1" | CLAUDE_PROJECT_DIR="$2" PATH="nm:$PATH" "$3" "$4" guard' - "$agent" "$repo" "$sh" "$here/scripts/hook.sh"
   t 2 "launcher: under $sh, guard blocks the main checkout" sh -c 'printf %s "$1" | CLAUDE_PROJECT_DIR="$2" PATH="nm:$PATH" "$3" "$4" guard' - "$main" "$repo" "$sh" "$here/scripts/hook.sh"
   t 1 "launcher: under $sh, and ran nothing planted" test -e "$tmp/planted"
+  # macOS's /bin/sh is bash, which imports an exported function named bash.
+  fn="BASH_FUNC_bash%%=() { echo bash >> '$tmp/planted'; }"
+  t 0 "launcher: under $sh, guard lets the agent dir through past an exported function named bash" under "$sh" guard "$agent" "$fn"
+  t 2 "launcher: under $sh, guard blocks the main checkout past it" under "$sh" guard "$main" "$fn"
+  t 1 "launcher: under $sh, and the function did not run" test -e "$tmp/planted"
 done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
@@ -1587,12 +1596,17 @@ for p in "none:$tmp/nobash" "one in the project alone:$repo/nm" "a relative one 
   t 0 "launcher: and says so, ${p%%:*}" says 'no bash on PATH outside the project at' hook guard "$agent" PATH="${p#*:}"
 done
 # A bash it picks that cannot run (an interpreter that is gone, a file that is
-# no program) is refused the same way, exit 2, never /bin/sh's own 1, 126 or 127.
+# no program) is refused the same way, exit 2, never /bin/sh's own 1, 126 or
+# 127, nor passed over for the working one later on PATH, as dash's exec would.
 mkdir "$tmp/badint" "$tmp/badbin"; printf '#!/nonexistent/sh\n' > "$tmp/badint/bash"; printf '\177ELF\001\001\001\000\000\000' > "$tmp/badbin/bash"; chmod +x "$tmp/badint/bash" "$tmp/badbin/bash"
 for d in badint badbin; do
   t 2 "launcher: guard refuses when the bash it picks cannot run ($d)" hook guard "$agent" PATH="$tmp/$d:$PATH"
   t 2 "launcher: snap refuses when the bash it picks cannot run ($d)" hook snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: and says so ($d)" says 'cannot run, so the hermy guard hook' hook guard "$agent" PATH="$tmp/$d:$PATH"
+  [ -x /bin/dash ] || continue
+  t 2 "launcher: under /bin/dash, guard refuses when the bash it picks cannot run ($d)" under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
+  t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
+  t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
 rm -r nm nl sub bash git sed jq "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin"
 # git and jj read the user's config from HOME and XDG_CONFIG_HOME: one in the

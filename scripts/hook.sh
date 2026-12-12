@@ -25,7 +25,13 @@
 # bash left runs, once a -c : of it has: one that cannot run is refused,
 # exit 2, as no bash is, since /bin/sh's own exit for an exec that fails (1,
 # 126, 127) blocks nothing; a bash that goes between the two still gets that
-# exit. bin/hermy drops those at or under the root it resolves too (unpath,
+# exit, or, under dash, the next one left. Both calls name bash itself, not a
+# variable holding its path, which Anthropic's plugin check cannot follow,
+# and go through exec, which runs a file, never an exported function named
+# bash, which macOS's /bin/sh imports. The -c : sees that bash's directory
+# alone as PATH, since dash's exec goes on past a file it cannot run; so a
+# bash that is a wrapper script needing a tool elsewhere is refused too.
+# bin/hermy drops those at or under the root it resolves too (unpath,
 # the same walk). Shell builtins alone until then, readlink, head and tr aside.
 # POSIX sh, run without -p, which dash and BusyBox reject.
 r=${CLAUDE_PROJECT_DIR:-$PWD} t='' w='' k='' h='[0-9a-fA-F]' g='' v=''
@@ -77,10 +83,10 @@ while [ -n "$s" ]; do
   case $e in /*) f "$e" || continue ;; *) continue ;; esac
   case $d in *:*) continue ;; esac
   n=$n${n:+:}$d
-  [ -n "$b" ] || [ ! -f "$d/bash" ] || [ ! -x "$d/bash" ] || b=$d/bash
+  [ -n "$b" ] || [ ! -f "$d/bash" ] || [ ! -x "$d/bash" ] || b=$d
 done
 [ -n "$b" ] || { printf '%s\n' "hermy: no bash on PATH outside the project at $r, so the hermy ${1-} hook cannot run, and the call is refused. An entry that is empty, relative or lies in the project is skipped, since a command in the project could plant a bash there." >&2; exit 2; }
 PATH=$n
 export PATH
-"$b" -p -c : </dev/null >/dev/null 2>&1 || { printf '%s\n' "hermy: the bash at $b, the first on PATH outside the project, cannot run, so the hermy ${1-} hook cannot run, and the call is refused." >&2; exit 2; }
-exec "$b" -p "${0%/*}/issue.sh" "$@"
+(PATH=$b; exec bash -p -c :) </dev/null >/dev/null 2>&1 || { printf '%s\n' "hermy: the bash at $b/bash, the first on PATH outside the project, cannot run, so the hermy ${1-} hook cannot run, and the call is refused." >&2; exit 2; }
+exec bash -p "${0%/*}/issue.sh" "$@"
