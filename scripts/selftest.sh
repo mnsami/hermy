@@ -1198,19 +1198,24 @@ t 1 "hooks: an extra event fails it" hmut '.hooks.Stop = .hooks.PostToolUse'
 # listed <hooks.json> <hook.sh> <issue.sh> holds no variable but
 # CLAUDE_PLUGIN_ROOT in the first, no two dots in the second, which it reads
 # as a path above the plugin, nor a bash run through a variable (every bash
-# run there carries -p, or is the last exec), which could be any program, and
-# no dollar before a double quote in either script, which it reads as a
-# translated string.
-listed() { ! grep -o '[$]{[^}]*}' "$1" | grep -qvxF '${CLAUDE_PLUGIN_ROOT}' && ! grep -qF '..' "$2" && ! grep -qE '[$][^ ]* +-p|exec +"?[$]' "$2" && ! grep -qF '$"' "$2" "$3"; }
+# run there carries -p, or is the last exec) or any other program run through
+# one ($ranby: a variable where a command starts, past any assignments),
+# which could be any program, no "${0%/*}/.." on its own in the third, which
+# names the plugin root with no path after it, and no dollar before a double
+# quote in either script, which it reads as a translated string.
+ranby='(^|[;|&({]|(^| )(then|do|else|!|command|exec)) *([A-Za-z_]+=[^ ]* +)*"?[$][^ ;|&)]*[^ ;|&)*]( |;|[)]|$)'
+listed() { ! grep -o '[$]{[^}]*}' "$1" | grep -qvxF '${CLAUDE_PLUGIN_ROOT}' && ! grep -qF '..' "$2" && ! grep -qE '[$][^ ]* +-p|exec +"?[$]' "$2" && ! grep -qE "$ranby" "$2" && ! grep -qF '"${0%/*}/.."' "$3" && ! grep -qF '$"' "$2" "$3"; }
 t 0 "hooks: nothing Validate refuses in hooks.json, hook.sh and issue.sh" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
 jq '.hooks.SessionStart[0].hooks[0].args += ["${CLAUDE_PLUGIN_DATA}"]' "$here/hooks/hooks.json" > "$tmp/hooks.json"
 t 1 "hooks: another variable in hooks.json fails it" listed "$tmp/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
-for x in '..' '$"' '"$b" -p -c :' 'exec "$b"'; do
+for x in '..' '$"' '"$b" -p -c :' 'exec "$b"' '{ l=$("$g" -c 255 < x)' '| LC_ALL=C "$v" a b)' '|| { y=$("$q" x' '; "$b/head" x' '; $g x'; do
   { cat "$here/scripts/hook.sh"; echo "# $x"; } > "$tmp/vhook.sh"
   t 1 "hooks: a $x in hook.sh fails it" listed "$here/hooks/hooks.json" "$tmp/vhook.sh" "$here/scripts/issue.sh"
 done
 { cat "$here/scripts/issue.sh"; echo '# $"'; } > "$tmp/vissue.sh"
 t 1 'hooks: a $" in issue.sh fails it' listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
+{ cat "$here/scripts/issue.sh"; echo '# cd -P "${0%/*}/.."'; } > "$tmp/vissue.sh"
+t 1 "hooks: the plugin root on its own in issue.sh fails it" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
 # PostToolUseFailure is the entry a failing command fires, and hook() runs the
 # first trip, PostToolUse's: run this one too, with its payload shape.
 failtrip() { eval "set -- $(jq -r --arg r "$here" '.hooks.PostToolUseFailure[0].hooks[0] | [.command] + .args | map(split("${CLAUDE_PLUGIN_ROOT}") | join($r)) | @sh' "$here/hooks/hooks.json")"; printf '{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_use_id":"w","error":"Exit code 1"}' | env CLAUDE_PROJECT_DIR="$repo" "$@"; }
@@ -1507,15 +1512,15 @@ for b in "" "$tmp/sysbash:"; do
     wire snap w; echo x > stray.txt; t 2 "hooks: $w leaves trip on" hook trip '{"tool_use_id":"w"}' "$e" PATH="$b$PATH"; rm stray.txt
   done
 done
-# The launcher (scripts/hook.sh) runs no bash, git, sed or jq a command in
-# the project could plant first on PATH: behind a relative entry, an empty
+# The launcher (scripts/hook.sh) runs no bash, git, sed, jq, head, tr or
+# readlink a command in the project could plant first on PATH: behind a relative entry, an empty
 # one (the hook's working directory, here the root) or an absolute one in the
 # project, by its spelling or a link on the way (nl, a link in the project to
 # a directory outside it, and via, one outside through nl), nor, for a
 # session opened in a subdirectory, one in the root it resolves to. Each
 # planted one leaves a mark, and none may.
-cp .git/info/exclude "$tmp/exclude"; printf '/nm/\n/nl\n/bash\n/git\n/sed\n/jq\n/.gitconfig\n' >> .git/info/exclude
-mkdir nm sub; for x in bash git sed jq; do printf '#!/bin/sh\necho %s >> "%s/planted"\nexit 0\n' "$x" "$tmp" > "nm/$x"; chmod +x "nm/$x"; cp "nm/$x" "$x"; done
+cp .git/info/exclude "$tmp/exclude"; printf '/nm/\n/nl\n/bash\n/git\n/sed\n/jq\n/head\n/tr\n/readlink\n/.gitconfig\n' >> .git/info/exclude
+mkdir nm sub; for x in bash git sed jq head tr readlink; do printf '#!/bin/sh\necho %s >> "%s/planted"\nexit 0\n' "$x" "$tmp" > "nm/$x"; chmod +x "nm/$x"; cp "nm/$x" "$x"; done
 mkdir "$tmp/lo"; cp nm/* "$tmp/lo/"; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"
 agent="{\"session_id\":\"sess-a\",\"tool_input\":{\"file_path\":\"$repo/.claude/x\"}}" main="{\"session_id\":\"sess-a\",\"tool_input\":{\"file_path\":\"$repo/README.md\"}}"
 # from <dir> <command...>: the command, run from that directory
@@ -1572,6 +1577,11 @@ for sh in /bin/sh /bin/dash; do
   t 0 "launcher: under $sh, guard lets the agent dir through past an exported function named bash" under "$sh" guard "$agent" "$fn"
   t 2 "launcher: under $sh, guard blocks the main checkout past it" under "$sh" guard "$main" "$fn"
   t 1 "launcher: under $sh, and the function did not run" test -e "$tmp/planted"
+  # Nor does a function named head, tr or readlink, or one planted in the
+  # project: PATH holds a link, which the walk reads.
+  fn="() { echo fn >> '$tmp/planted'; }"
+  t 0 "launcher: under $sh, guard lets the agent dir through past a head, tr and readlink planted and exported as functions" under "$sh" guard "$agent" "PATH=$repo/nm:$tmp/via:$PATH" "BASH_FUNC_head%%=$fn" "BASH_FUNC_tr%%=$fn" "BASH_FUNC_readlink%%=$fn"
+  t 1 "launcher: under $sh, and none of them ran" test -e "$tmp/planted"
 done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
@@ -1608,7 +1618,7 @@ for d in badint badbin; do
   t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin"
+rm -r nm nl sub bash git sed jq head tr readlink "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin"
 # git and jj read the user's config from HOME and XDG_CONFIG_HOME: one in the
 # project, whose core.fsmonitor would leave a mark, makes snap refuse before
 # its first git call, in either guard mode, naming the variable, and trip

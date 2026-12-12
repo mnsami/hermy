@@ -39,7 +39,7 @@ case "${1-}" in guard|snap) trap 'c=$?; [ "$c" = 0 ] || [ "$c" = 2 ] || { echo "
 for v in "${!GIT_@}"; do case $v in GIT_AUTHOR_*|GIT_COMMITTER_*|GIT_SSH*|GIT_ASKPASS|GIT_TERMINAL_PROMPT) ;; *) unset "$v" ;; esac; done
 unset HERMY_EXEC HERMY_BUDGET HERMY_GUARD_BUDGET HERMY_ASK
 case "${1-}" in link|start|create)
-  d=$(cd -P "${0%/*}/.." 2>/dev/null && pwd -P); d=${d%/*}; id=${d##*/}; d=${d%/*}; id="$id@${d##*/}"; d=${d%/*}
+  d=$(cd -P "${0%/*}" 2>/dev/null && pwd -P); d=${d%/*}; d=${d%/*}; id=${d##*/}; d=${d%/*}; id="$id@${d##*/}"; d=${d%/*}
   case "$d" in */plugins/cache) d="${d%/cache}/data/${id//[!A-Za-z0-9_-]/-}" ;; *) d="" ;; esac
   if [ "$1" = link ]; then { [ -n "$d" ] && [ -d "$d" ] && [ "$d" -ef "${CLAUDE_PLUGIN_DATA-}" ]; } || exit 0; set -- link "$d"
   elif [ -n "$d" ] && [ -x "$d/hermy" ]; then export HERMY_EXEC="$d/hermy"; fi
