@@ -78,12 +78,12 @@ s=$PATH: n='' b=''
 while [ -n "$s" ]; do
   e=${s%%:*}; s=${s#*:}
   case $e in /*) f "$e" || continue ;; *) continue ;; esac
-  case $d in *:*) continue ;; esac
+  case $d in *:*|*%*) continue ;; esac
   n=$n${n:+:}$d
   [ -n "$b" ] || [ ! -f "$d/bash" ] || [ ! -x "$d/bash" ] || b=$d
 done
 [ -n "$b" ] || { printf '%s\n' "hermy: no bash on PATH outside the project at $r, so the hermy ${1-} hook cannot run, and the call is refused. An entry that is empty, relative or lies in the project is skipped, since a command in the project could plant a bash there." >&2; exit 2; }
 PATH=$n
 export PATH
-(PATH=$b; exec bash -p -c :) </dev/null >/dev/null 2>&1 || { printf '%s\n' "hermy: the bash at $b/bash, the first on PATH outside the project, cannot run, so the hermy ${1-} hook cannot run, and the call is refused." >&2; exit 2; }
+(cd "$b" && exec ./bash -p -c :) </dev/null >/dev/null 2>&1 || { printf '%s\n' "hermy: the bash at $b/bash, the first on PATH outside the project, cannot run, so the hermy ${1-} hook cannot run, and the call is refused." >&2; exit 2; }
 exec bash -p "${0%/*}/issue.sh" "$@"
