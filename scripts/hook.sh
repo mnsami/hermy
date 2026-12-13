@@ -5,7 +5,9 @@
 # sandbox, so a bash, git, sed or jq a command in the project planted on
 # PATH would run unsandboxed: every entry that is empty or relative (the
 # hook's working directory, which follows the Bash tool's cd), gone, spelled
-# physically with a colon (which would split it into a relative one), or
+# physically with a colon (which would split it into a relative one) or a %
+# (after which dash and BusyBox read a path option, and may skip the entry,
+# so the bash tested would not be the one run), or
 # lies, physically, at or under the project dir or the checkout of a session
 # opened in a subdirectory or worktree: the nearest directory above whose
 # .git git takes for a main checkout's (a real directory with no commondir,
@@ -28,9 +30,10 @@
 # exit, or, under dash, the next one left. Every call names its program, not a
 # variable holding its path, which Anthropic's plugin check cannot follow,
 # and goes through exec, which runs a file, never an exported function of that
-# name, which macOS's /bin/sh imports. The -c : sees that bash's directory
-# alone as PATH, since dash's exec goes on past a file it cannot run; so a
-# bash that is a wrapper script needing a tool elsewhere is refused too.
+# name, which macOS's /bin/sh imports. The -c : runs as ./bash in that bash's
+# directory, since dash's exec by name goes on past a file it cannot run, then
+# by name from here, as the last line runs it, since a version manager's bash
+# can fail on the version the working directory names.
 # bin/hermy drops those at or under the root it resolves too (unpath,
 # the same walk). Shell builtins alone until then, readlink, head and tr aside.
 # POSIX sh, run without -p, which dash and BusyBox reject.
@@ -82,8 +85,8 @@ while [ -n "$s" ]; do
   n=$n${n:+:}$d
   [ -n "$b" ] || [ ! -f "$d/bash" ] || [ ! -x "$d/bash" ] || b=$d
 done
-[ -n "$b" ] || { printf '%s\n' "hermy: no bash on PATH outside the project at $r, so the hermy ${1-} hook cannot run, and the call is refused. An entry that is empty, relative or lies in the project is skipped, since a command in the project could plant a bash there." >&2; exit 2; }
+[ -n "$b" ] || { printf '%s\n' "hermy: no bash on PATH outside the project at $r, so the hermy ${1-} hook cannot run, and the call is refused. An entry that is empty, relative or lies in the project is skipped, since a command in the project could plant a bash there, and so is one with a % in its name, which some shells cannot search." >&2; exit 2; }
 PATH=$n
 export PATH
-(cd "$b" && exec ./bash -p -c :) </dev/null >/dev/null 2>&1 || { printf '%s\n' "hermy: the bash at $b/bash, the first on PATH outside the project, cannot run, so the hermy ${1-} hook cannot run, and the call is refused." >&2; exit 2; }
+{ (cd "$b" && exec ./bash -p -c :) && (exec bash -p -c :); } </dev/null >/dev/null 2>&1 || { printf '%s\n' "hermy: the bash at $b/bash, the first on PATH outside the project, cannot run, so the hermy ${1-} hook cannot run, and the call is refused." >&2; exit 2; }
 exec bash -p "${0%/*}/issue.sh" "$@"

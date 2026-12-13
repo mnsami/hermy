@@ -182,6 +182,7 @@ On Copilot CLI:
 - They look for `bash`, `git`, `jq` and `jj` on that `PATH`.
   They skip every entry that is empty, relative, or inside the project, through a link or not.
   A command could plant a tool there, and the hooks run outside the sandbox.
+  They also skip one with a `%` in its name, which some shells cannot search.
 - So a toolchain that lives only in the project (`.venv/bin`, devbox, nix-shell) does not count.
 - With no `bash` left, every call is refused.
 - With no `git` left, every shell command is refused.

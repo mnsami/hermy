@@ -1570,6 +1570,13 @@ rm -r "$tmp/jo"
 # under <sh> <verb> <payload> <NAME=value...>: the launcher, run by that sh
 under() { local s=$1 v=$2 p=$3; shift 3; printf %s "$p" | env CLAUDE_PROJECT_DIR="$repo" "$@" "$s" "$here/scripts/hook.sh" "$v"; }
 mkdir -p "$tmp/dirb/bash" "$tmp/first"; printf '#!/bin/sh\n[ "$2" = -c ] || echo "first ran, PATH=$PATH"\n' > "$tmp/first/bash"; chmod +x "$tmp/first/bash"
+# wrap's bash is a script needing a program from another PATH directory (tool),
+# shim's one that fails where the working directory holds .nobash, as a
+# version manager's does on the version a project names, and pct's one that
+# runs, in a directory with a %, which dash reads as a path option and skips.
+pct="$tmp/pct%builtin"; mkdir "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"; printf '#!/bin/sh\nexit 0\n' > "$pct/bash"
+printf '#!/bin/sh\ntouch "%s/wrapped"\n' "$tmp" > "$tmp/tool/wraptool"; printf '#!/bin/sh\nwraptool && exec "%s" "$@"\n' "$(command -v bash)" > "$tmp/wrap/bash"
+printf '#!/bin/sh\n[ ! -e .nobash ] || exit 126\nexec "%s" "$@"\n' "$(command -v bash)" > "$tmp/shim/bash"; chmod +x "$tmp/tool/wraptool" "$tmp/wrap/bash" "$tmp/shim/bash" "$pct/bash"
 for sh in /bin/sh /bin/dash; do
   [ -x "$sh" ] || continue
   rm -f "$tmp/planted"
@@ -1588,6 +1595,15 @@ for sh in /bin/sh /bin/dash; do
   t 1 "launcher: under $sh, and none of them ran" test -e "$tmp/planted"
   t 0 "launcher: under $sh, runs the first bash on PATH outside the project, past a directory named bash" says '^first ran' under "$sh" guard "$agent" "PATH=$repo/nm:$tmp/dirb:$tmp/first:$PATH"
   t 0 "launcher: under $sh, hands on an entry holding .. in its physical spelling" says "^first ran, PATH=$(cd "$tmp/first" && pwd -P):" under "$sh" guard "$agent" "PATH=$tmp/dirb/../first:$PATH"
+  rm -f "$tmp/wrapped"
+  t 0 "launcher: under $sh, guard lets the agent dir through under a bash that is a wrapper script needing a program elsewhere on PATH" under "$sh" guard "$agent" "PATH=$tmp/wrap:$tmp/tool:$PATH"
+  t 2 "launcher: under $sh, guard blocks the main checkout under it" under "$sh" guard "$main" "PATH=$tmp/wrap:$tmp/tool:$PATH"
+  t 0 "launcher: under $sh, and the wrapper ran" test -e "$tmp/wrapped"
+  t 2 "launcher: under $sh, refuses with the only bash in a directory with a % in its name" under "$sh" guard "$agent" "PATH=$pct"
+  t 0 "launcher: under $sh, and says so" says 'no bash on PATH outside the project at' under "$sh" guard "$agent" "PATH=$pct"
+  t 0 "launcher: under $sh, runs the bash after a directory with a % in its name" says '^first ran' under "$sh" guard "$agent" "PATH=$pct:$tmp/first:$PATH"
+  t 0 "launcher: under $sh, guard lets the agent dir through under a version manager's bash" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"
+  touch .nobash; t 2 "launcher: under $sh, guard refuses when that bash cannot run in the hook's working directory alone" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"; rm .nobash
 done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
@@ -1624,7 +1640,7 @@ for d in badint badbin; do
   t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq head tr readlink "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first"
+rm -r nm nl sub bash git sed jq head tr readlink "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"
 # git and jj read the user's config from HOME and XDG_CONFIG_HOME: one in the
 # project, whose core.fsmonitor would leave a mark, makes snap refuse before
 # its first git call, in either guard mode, naming the variable, and trip
