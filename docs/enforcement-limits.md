@@ -43,6 +43,10 @@ The hooks skip a `PATH` folder named `shims`, because a file in the project pick
   or a tool you linked to mise by hand, is not recognised. A file in the project still picks what it runs.
 - The git hooks `/hermy:start` writes do not skip `shims`. They matter for commits from your own terminal,
   which is [out of model](threat-model.md#out-of-model).
+- A git filter marked `required`, as `git lfs install` marks git-lfs, needs its program on `PATH` outside `shims` too.
+  Without it, commands go unchecked while a tracked file that uses it is modified in the main checkout
+  and git needs the program to compare it (after a `touch`, or an edit that keeps the size).
+  It stays so because running it from `shims` would let a file in the project pick the program.
 
 ## What the tripwire leaves to other layers
 

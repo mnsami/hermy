@@ -1579,11 +1579,13 @@ printf '#!/bin/sh\ntouch "%s/wrapped"\n' "$tmp" > "$tmp/tool/wraptool"; printf '
 printf '#!/bin/sh\n[ ! -e .nobash ] || exit 126\nexec "%s" "$@"\n' "$(command -v bash)" > "$tmp/shim/bash"; chmod +x "$tmp/tool/wraptool" "$tmp/wrap/bash" "$tmp/shim/bash" "$pct/bash"
 # vm/shims holds a version manager's stand-ins, each running the program of
 # its name in the directory a file in the project names (the planted ones),
-# vj/shims jj's alone; vl is a link to the first, and lk/shims one to its like
-# under another name.
+# vj/shims jj's alone; vl is a link to the first, lk/shims one to its like
+# under another name, and mid one to lk/shims. A folder under one named shims,
+# or its parent, is no version manager's: vm/shims/bin and first/shims/..
 echo "$repo/nm" > .tool-versions; sed 's/echo git/echo jj/' nm/git > nm/jj; chmod +x nm/jj; mkdir -p "$tmp/vm/shims" "$tmp/vj/shims" "$tmp/lk" "$tmp/jjstub"
 for x in bash git jq jj; do printf '#!/bin/sh\nread -r p < "%s/.tool-versions" && exec "$p/%s" "$@"\n' "$repo" "$x" > "$tmp/vm/shims/$x"; chmod +x "$tmp/vm/shims/$x"; done
-cp "$tmp/vm/shims/jj" "$tmp/vj/shims/"; cp -R "$tmp/vm/shims" "$tmp/stand"; ln -s "$tmp/stand" "$tmp/lk/shims"; ln -s "$tmp/vm/shims" "$tmp/vl"
+cp "$tmp/vm/shims/jj" "$tmp/vj/shims/"; cp -R "$tmp/vm/shims" "$tmp/stand"; ln -s "$tmp/stand" "$tmp/lk/shims"; ln -s "$tmp/vm/shims" "$tmp/vl"; ln -s "$tmp/lk/shims" "$tmp/mid"
+cp -R "$tmp/first" "$tmp/vm/shims/bin"; mkdir "$tmp/first/shims"
 printf '#!/bin/sh\necho "jj 0.37.0"\n' > "$tmp/jjstub/jj"; chmod +x "$tmp/jjstub/jj"
 for sh in /bin/sh /bin/dash; do
   [ -x "$sh" ] || continue
@@ -1613,7 +1615,8 @@ for sh in /bin/sh /bin/dash; do
   t 0 "launcher: under $sh, guard lets the agent dir through under a version manager's bash" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"
   touch .nobash; t 2 "launcher: under $sh, guard refuses when that bash cannot run in the hook's working directory alone" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"; rm .nobash
   rm -f "$tmp/planted"
-  for p in "$tmp/vm/shims" "$tmp/sysbash:$tmp/vm/shims" "$tmp/vl" "$tmp/lk/shims/"; do
+  for p in "$tmp/vm/shims/bin" "$tmp/first/shims/.."; do t 0 "launcher: under $sh, runs the first bash in a folder that is not itself the shims on its path (${p//"$tmp/"})" says '^first ran' under "$sh" guard "$agent" "PATH=$p:$PATH"; done
+  for p in "$tmp/vm/shims" "$tmp/sysbash:$tmp/vm/shims" "$tmp/vl" "$tmp/lk/shims/" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/."; do
     w="a version manager's stand-ins (${p//"$tmp/"})"
     t 0 "launcher: under $sh, guard lets the agent dir through past $w" under "$sh" guard "$agent" "PATH=$p:$PATH"
     t 2 "launcher: under $sh, guard blocks the main checkout past $w" under "$sh" guard "$main" "PATH=$p:$PATH"
@@ -1666,7 +1669,7 @@ for d in badint badbin; do
   t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"
+rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/mid" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"
 # git and jj read the user's config from HOME and XDG_CONFIG_HOME: one in the
 # project, whose core.fsmonitor would leave a mark, makes snap refuse before
 # its first git call, in either guard mode, naming the variable, and trip

@@ -7,8 +7,8 @@
 # hook's working directory, which follows the Bash tool's cd), gone, spelled
 # physically with a colon (which would split it into a relative one) or a %
 # (after which dash and BusyBox read a path option, and may skip the entry,
-# so the bash tested would not be the one run), named shims as given or where
-# it lands (a version manager's stand-ins, asdf's or mise's: a file in the
+# so the bash tested would not be the one run), named shims as given, by a
+# link on the way or where it lands (a version manager's stand-ins, asdf's or mise's: a file in the
 # project, .tool-versions or mise.toml, which a command there can write,
 # picks the program each runs), or
 # lies, physically, at or under the project dir or the checkout of a session
@@ -60,7 +60,8 @@ nl='
 '
 # f: absolute path $1 followed into d, physical; status 1 when it cannot be
 # (past 40 links, a step that is no directory, a link unread), or when any
-# directory on the way, or d, lies at or under the project (o). .[.] is the
+# directory on the way, or d, lies at or under the project (o), or when $1 or
+# a link on the way names a shims, nothing but / and . after it. .[.] is the
 # parent directory: Anthropic's plugin check reads two dots together as a
 # path above the plugin.
 f() {
@@ -69,6 +70,7 @@ f() {
     [ -d "${d:-/}" ] && ! o "$d" || return 1
     c=${p%%/*}; case $p in */*) p=${p#*/}; p=${p:-.} ;; *) p='' ;; esac
     case $c in ''|.) continue ;; .[.]) d=${d%/*}; continue ;; esac
+    case $c/$p in shims/*[!/.]*|shims/*.[.]*) ;; shims/*) return 1 ;; esac
     if [ -L "$d/$c" ]; then
       [ "$i" -lt 40 ] || return 1
       i=$((i + 1))
@@ -84,7 +86,7 @@ f() {
 s=$PATH: n='' b=''
 while [ -n "$s" ]; do
   e=${s%%:*}; s=${s#*:}
-  case $e in */shims|*/shims/) continue ;; /*) f "$e" || continue ;; *) continue ;; esac
+  case $e in /*) f "$e" || continue ;; *) continue ;; esac
   case $d in *:*|*%*|*/shims) continue ;; esac
   n=$n${n:+:}$d
   [ -n "$b" ] || [ ! -f "$d/bash" ] || [ ! -x "$d/bash" ] || b=$d
