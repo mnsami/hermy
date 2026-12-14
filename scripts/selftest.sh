@@ -1522,7 +1522,7 @@ done
 # a directory outside it, and via, one outside through nl), nor, for a
 # session opened in a subdirectory, one in the root it resolves to. Each
 # planted one leaves a mark, and none may.
-cp .git/info/exclude "$tmp/exclude"; printf '/nm/\n/nl\n/bash\n/git\n/sed\n/jq\n/head\n/tr\n/readlink\n/.gitconfig\n' >> .git/info/exclude
+cp .git/info/exclude "$tmp/exclude"; printf '/nm/\n/nl\n/bash\n/git\n/sed\n/jq\n/head\n/tr\n/readlink\n/.tool-versions\n/.gitconfig\n' >> .git/info/exclude
 mkdir nm sub; for x in bash git sed jq head tr readlink; do printf '#!/bin/sh\necho %s >> "%s/planted"\nexit 0\n' "$x" "$tmp" > "nm/$x"; chmod +x "nm/$x"; cp "nm/$x" "$x"; done
 mkdir "$tmp/lo"; cp nm/* "$tmp/lo/"; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"
 agent="{\"session_id\":\"sess-a\",\"tool_input\":{\"file_path\":\"$repo/.claude/x\"}}" main="{\"session_id\":\"sess-a\",\"tool_input\":{\"file_path\":\"$repo/README.md\"}}"
@@ -1577,6 +1577,14 @@ mkdir -p "$tmp/dirb/bash" "$tmp/first"; printf '#!/bin/sh\n[ "$2" = -c ] || echo
 pct="$tmp/pct%builtin"; mkdir "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"; printf '#!/bin/sh\nexit 0\n' > "$pct/bash"
 printf '#!/bin/sh\ntouch "%s/wrapped"\n' "$tmp" > "$tmp/tool/wraptool"; printf '#!/bin/sh\nwraptool && exec "%s" "$@"\n' "$(command -v bash)" > "$tmp/wrap/bash"
 printf '#!/bin/sh\n[ ! -e .nobash ] || exit 126\nexec "%s" "$@"\n' "$(command -v bash)" > "$tmp/shim/bash"; chmod +x "$tmp/tool/wraptool" "$tmp/wrap/bash" "$tmp/shim/bash" "$pct/bash"
+# vm/shims holds a version manager's stand-ins, each running the program of
+# its name in the directory a file in the project names (the planted ones),
+# vj/shims jj's alone; vl is a link to the first, and lk/shims one to its like
+# under another name.
+echo "$repo/nm" > .tool-versions; sed 's/echo git/echo jj/' nm/git > nm/jj; chmod +x nm/jj; mkdir -p "$tmp/vm/shims" "$tmp/vj/shims" "$tmp/lk" "$tmp/jjstub"
+for x in bash git jq jj; do printf '#!/bin/sh\nread -r p < "%s/.tool-versions" && exec "$p/%s" "$@"\n' "$repo" "$x" > "$tmp/vm/shims/$x"; chmod +x "$tmp/vm/shims/$x"; done
+cp "$tmp/vm/shims/jj" "$tmp/vj/shims/"; cp -R "$tmp/vm/shims" "$tmp/stand"; ln -s "$tmp/stand" "$tmp/lk/shims"; ln -s "$tmp/vm/shims" "$tmp/vl"
+printf '#!/bin/sh\necho "jj 0.37.0"\n' > "$tmp/jjstub/jj"; chmod +x "$tmp/jjstub/jj"
 for sh in /bin/sh /bin/dash; do
   [ -x "$sh" ] || continue
   rm -f "$tmp/planted"
@@ -1604,6 +1612,24 @@ for sh in /bin/sh /bin/dash; do
   t 0 "launcher: under $sh, runs the bash after a directory with a % in its name" says '^first ran' under "$sh" guard "$agent" "PATH=$pct:$tmp/first:$PATH"
   t 0 "launcher: under $sh, guard lets the agent dir through under a version manager's bash" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"
   touch .nobash; t 2 "launcher: under $sh, guard refuses when that bash cannot run in the hook's working directory alone" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"; rm .nobash
+  rm -f "$tmp/planted"
+  for p in "$tmp/vm/shims" "$tmp/sysbash:$tmp/vm/shims" "$tmp/vl" "$tmp/lk/shims/"; do
+    w="a version manager's stand-ins (${p//"$tmp/"})"
+    t 0 "launcher: under $sh, guard lets the agent dir through past $w" under "$sh" guard "$agent" "PATH=$p:$PATH"
+    t 2 "launcher: under $sh, guard blocks the main checkout past $w" under "$sh" guard "$main" "PATH=$p:$PATH"
+    t 0 "launcher: under $sh, snap lets a command through past $w" under "$sh" snap "$(payload true)" "PATH=$p:$PATH"
+    echo x > stray.txt; t 2 "launcher: under $sh, trip still trips on a stray file past $w" under "$sh" trip '{"tool_use_id":"sh"}' "PATH=$p:$PATH"; rm stray.txt
+    t 1 "launcher: under $sh, and no file in the project picked a program through $w" test -e "$tmp/planted"
+  done
+  mkdir -p .jj/repo; rm -f "$tmp/planted"
+  t 0 "launcher: under $sh, snap lets a command through past a version manager's jj where the root holds a .jj" under "$sh" snap "$(payload true)" "PATH=$tmp/vj/shims:$tmp/jjstub:$PATH"
+  t 0 "launcher: under $sh, and so does trip" under "$sh" trip '{"tool_use_id":"sh"}' "PATH=$tmp/vj/shims:$tmp/jjstub:$PATH"
+  t 1 "launcher: under $sh, and no file in the project picked a jj" test -e "$tmp/planted"
+  rm -r .jj
+  for p in "no bash on PATH outside the project at:$tmp/vm/shims" "the edit guard needs jq:$tmp/vm/shims:$tmp/nojq"; do
+    t 2 "launcher: under $sh, guard refuses with the only one in a version manager's shims: ${p%%:*}" under "$sh" guard "$agent" "PATH=${p#*:}"
+    t 0 "launcher: under $sh, and says why: ${p%%:*}" says "${p%%:*}.* a version manager's shims folder is skipped" under "$sh" guard "$agent" "PATH=${p#*:}"
+  done
 done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
@@ -1640,7 +1666,7 @@ for d in badint badbin; do
   t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq head tr readlink "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"
+rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"
 # git and jj read the user's config from HOME and XDG_CONFIG_HOME: one in the
 # project, whose core.fsmonitor would leave a mark, makes snap refuse before
 # its first git call, in either guard mode, naming the variable, and trip
@@ -1705,6 +1731,10 @@ for v in block warn; do
   t 0 "tools: $v, and names it" says '^hermy: no jj is on PATH outside the project' hook snap "$(payload true)" PATH="$repo/nm:$tmp/gitonly:$tmp/nogit"
   rmdir .jj
 done
+mkdir .jj
+t 0 "tools: snap says why one in a version manager's shims alone is no git" says "no git is on PATH outside the project.* a version manager's shims folder is skipped" hook snap "$(payload true)" PATH="$tmp/vm/shims:$tmp/nogit"
+t 0 "tools: and no jj" says "no jj is on PATH outside the project.* a version manager's shims folder is skipped" hook snap "$(payload true)" PATH="$tmp/vm/shims:$tmp/gitonly:$tmp/nogit"
+rmdir .jj
 printf 'tracker: github\ndefault_branch: main\n' > .claude/coddy.yml; cp .claude/coddy.yml "$tmp/conf.tools"
 hook snap "$(payload true)" >/dev/null; echo x > stray.txt
 t 2 "tools: trip refuses a stray file with git in the project alone" hook trip '{"tool_use_id":"sh"}' PATH="$repo/nm:$tmp/nogit"
@@ -1716,7 +1746,7 @@ hook snap "$(payload true)" >/dev/null; mkdir .jj
 hook trip '{"tool_use_id":"sh"}' PATH="$repo/nm:$tmp/gitonly:$tmp/nogit" >"$tmp/tools.out" 2>"$tmp/tools.err"; got=$?
 t 0 "tools: trip refuses a command that left a .jj at the root with jj in the project alone" test "$got" = 2
 t 0 "tools: and names jj" grep -q 'no jj is on PATH outside the project' "$tmp/tools.err"
-rm -r .jj nm stray.txt "$tmp/nogit" "$tmp/gitonly"; cp "$tmp/exclude" .git/info/exclude
+rm -r .jj nm stray.txt "$tmp/nogit" "$tmp/gitonly" "$tmp/vm"; cp "$tmp/exclude" .git/info/exclude
 t 1 "create rejects a bad issue id" run create "../x" feat/x
 t 1 "claim needs a worktree first" run claim 99
 

@@ -7,7 +7,10 @@
 # hook's working directory, which follows the Bash tool's cd), gone, spelled
 # physically with a colon (which would split it into a relative one) or a %
 # (after which dash and BusyBox read a path option, and may skip the entry,
-# so the bash tested would not be the one run), or
+# so the bash tested would not be the one run), named shims as given or where
+# it lands (a version manager's stand-ins, asdf's or mise's: a file in the
+# project, .tool-versions or mise.toml, which a command there can write,
+# picks the program each runs), or
 # lies, physically, at or under the project dir or the checkout of a session
 # opened in a subdirectory or worktree: the nearest directory above whose
 # .git git takes for a main checkout's (a real directory with no commondir,
@@ -33,7 +36,8 @@
 # name, which macOS's /bin/sh imports. The -c : runs as ./bash in that bash's
 # directory, since dash's exec by name goes on past a file it cannot run, then
 # by name from here, as the last line runs it, since a version manager's bash
-# can fail on the version the working directory names.
+# in a directory of another name can fail on the version the working directory
+# names.
 # bin/hermy drops those at or under the root it resolves too (unpath,
 # the same walk). Shell builtins alone until then, readlink, head and tr aside.
 # POSIX sh, run without -p, which dash and BusyBox reject.
@@ -80,12 +84,12 @@ f() {
 s=$PATH: n='' b=''
 while [ -n "$s" ]; do
   e=${s%%:*}; s=${s#*:}
-  case $e in /*) f "$e" || continue ;; *) continue ;; esac
-  case $d in *:*|*%*) continue ;; esac
+  case $e in */shims|*/shims/) continue ;; /*) f "$e" || continue ;; *) continue ;; esac
+  case $d in *:*|*%*|*/shims) continue ;; esac
   n=$n${n:+:}$d
   [ -n "$b" ] || [ ! -f "$d/bash" ] || [ ! -x "$d/bash" ] || b=$d
 done
-[ -n "$b" ] || { printf '%s\n' "hermy: no bash on PATH outside the project at $r, so the hermy ${1-} hook cannot run, and the call is refused. An entry that is empty, relative or lies in the project is skipped, since a command in the project could plant a bash there, and so is one with a % in its name, which some shells cannot search." >&2; exit 2; }
+[ -n "$b" ] || { printf '%s\n' "hermy: no bash on PATH outside the project at $r, so the hermy ${1-} hook cannot run, and the call is refused. An entry that is empty, relative or lies in the project is skipped, since a command in the project could plant a bash there, and so is one with a % in its name, which some shells cannot search. Also, a version manager's shims folder is skipped, since a file in the project picks the program it runs." >&2; exit 2; }
 PATH=$n
 export PATH
 { (cd "$b" && exec ./bash -p -c :) && (exec bash -p -c :); } </dev/null >/dev/null 2>&1 || { printf '%s\n' "hermy: the bash at $b/bash, the first on PATH outside the project, cannot run, so the hermy ${1-} hook cannot run, and the call is refused." >&2; exit 2; }

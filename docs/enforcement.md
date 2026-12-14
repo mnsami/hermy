@@ -183,12 +183,17 @@ On Copilot CLI:
   They skip every entry that is empty, relative, or inside the project, through a link or not.
   A command could plant a tool there, and the hooks run outside the sandbox.
   They also skip one with a `%` in its name, which some shells cannot search.
-- So a toolchain that lives only in the project (`.venv/bin`, devbox, nix-shell) does not count.
+- They skip a version manager's `shims` folder too (asdf's `~/.asdf/shims`, mise's `~/.local/share/mise/shims`).
+  A file in the project, such as `.tool-versions` or `mise.toml`, picks the program a tool there runs,
+  and a command can write that file. The next real program on `PATH` is used.
+- So a toolchain that lives only in the project (`.venv/bin`, devbox, nix-shell) or in a `shims` folder does not count.
 - With no `bash` left, every call is refused.
 - With no `git` left, every shell command is refused.
   So is every shell command with no `jj`, where the project holds a `.jj`.
 - With no `jq`, every edit is refused once the project is onboarded.
-- `hermy doctor` prints the `bash` the hooks run.
+- `hermy doctor` prints the `bash` the hooks run, and names a `jq`, `git` or `jj` they cannot find.
+- A version manager's folder with another name, or a tool linked to one by hand, is
+  [not recognised](enforcement-limits.md#version-managers).
 - Set in a `.claude/settings.json` or `settings.local.json` `env`, these still reach the hooks:
   `LD_PRELOAD`, `LD_AUDIT`, `TMPDIR`, `JJ_CONFIG` and an absolute `PATH` entry outside the project.
   So does a function exported into your own environment that is named like a builtin (`cd`, `pwd`, `printf`),
