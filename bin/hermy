@@ -64,6 +64,9 @@ set -u
 # every read (bash 5 takes a fraction of a second) and a GREP_OPTIONS would
 # rewrite every grep (BSD grep honours it), each leaving a hook to pass.
 unset CDPATH TMOUT GREP_OPTIONS
+# guard's clock, from here, so the time finding the root and walking PATH
+# (unpath) take counts too. Reset, not read, as an environment can set it.
+SECONDS=0
 # snap's unchecked notice: none until snap sets it,
 # whatever the environment holds (a settings env reaches every hook).
 un=""
@@ -120,7 +123,10 @@ toshims() { inproj "$1" || [[ $c/$p =~ ^[Ss][Hh][Ii][Mm][Ss]/[./]*$ && $p != *..
 # own spelling, a link on the way (follow) or where it lands, where a
 # command in the project could plant a git or a jq for a hook to run
 # outside the sandbox; the rest in their physical spelling. Nothing left is
-# /dev/null, never empty, which bash reads as the working directory.
+# /dev/null, never empty, which bash reads as the working directory. Exported,
+# since a bash started with no PATH keeps its own from its children, and
+# guard's run of itself (guard kept) would then search bash's default, which
+# ends in the working directory.
 unpath() {
   local r=$1 t="" w="" k="" c l h='[0-9a-fA-F]' s=$PATH: n="" e q ins rp
   h=$h$h$h$h$h$h$h$h$h$h; h=$h$h$h$h
@@ -148,7 +154,7 @@ unpath() {
     done
     n=$n${n:+:}$e
   done
-  PATH=${n:-/dev/null}
+  export PATH=${n:-/dev/null}
 }
 # Why a tool on the user's own PATH can be missing here, for each message that says one is.
 sk="a version manager's shims folder is skipped, since a file in the project picks the program it runs, and so is a folder where a program the hooks run is a link into the project"
@@ -751,14 +757,14 @@ if [ "${1-}" = guard ]; then
   # (LC_ALL, LC_CTYPE or LANG, which an env can set) a path ending in a lead
   # byte takes the x put after it below as a trail byte, and ${f%x} keeps it.
   export LC_ALL=C
-  # Seconds the walk below (phys) may take, from here, well inside the hook's
-  # 10 s timeout, past which a Claude Code before 2.1.295 lets the edit
-  # through. Reset, not read, as an environment can set SECONDS. The whole
-  # guard, an edit naming several paths included, has 8 s (HERMY_GUARD_BUDGET,
+  # Seconds the walk below (phys) may take, from this file's start, well inside
+  # the hook's 10 s timeout, past which a Claude Code before 2.1.295 lets the
+  # edit through. The whole guard, an edit naming several paths included, has
+  # 8 s (HERMY_GUARD_BUDGET,
   # a whole number, lowers it: the self-test's, and what an edit naming
   # several paths hands each path's run, the seconds left), and the walk no
   # more than that.
-  budget=5 gdl=8 SECONDS=0
+  budget=5 gdl=8
   case "${HERMY_GUARD_BUDGET-}" in ''|*[!0-9]*) ;; *) [ "${#HERMY_GUARD_BUDGET}" -gt 4 ] || [ "$((10#$HERMY_GUARD_BUDGET))" -ge "$gdl" ] || gdl=$((10#$HERMY_GUARD_BUDGET)) ;; esac
   [ "$gdl" -ge "$budget" ] || budget=$gdl
   # No config: inert, unless a started issue's leftovers say it was removed

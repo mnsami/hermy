@@ -377,6 +377,7 @@ mkdir nm; for x in sed jq; do printf '#!/bin/sh\necho %s >> "%s/planted"\nexit 0
 PATH="$repo/nm:$PATH" HERMY_ROOT="$repo/sub" t 0 "hooks: guard from a subdirectory reads the payload past a jq in the root" says 'edits belong in an issue worktree' guard "$repo/README.md"
 PATH="$repo/nm:$PATH" HERMY_ROOT="$repo/sub" wire snap w; echo x > stray.txt
 PATH="$repo/nm:$PATH" HERMY_ROOT="$repo/sub" t 2 "hooks: snap and trip from a subdirectory, past a jq and a sed in the root, still trip" wire trip w
+PATH="$repo/nm:$PATH" HERMY_ROOT="$repo/sub" t 0 "hooks: nor does guard's run for each path of an edit naming two" says 'edits belong in an issue worktree' run guard <<<"{\"paths\":[\"$repo/README.md\",\"$repo/sub/x\"]}"
 t 1 "hooks: and none ran a planted one" test -e "$tmp/planted"
 rm stray.txt
 # A link on the way counts, not only where the entry lands: nl, a link in the
@@ -1103,6 +1104,15 @@ t 0 "guard: that refusal names the cap" eval 'guardp "$many" 2>&1 | grep -q "too
 two="[\"$repo/.worktrees/1/a.txt\",\"$repo/.worktrees/1/b.txt\"]"
 HERMY_GUARD_BUDGET=0 t 2 "guard: an edit naming several paths past its deadline is refused" guardp "$two"
 HERMY_GUARD_BUDGET=0 t 0 "guard: that refusal names the deadline" says "too many paths to check in time, 0 of them checked when its 0 s deadline passed" guardp "$two"
+# The time before the first path, finding the root and walking PATH, counts:
+# a git that takes 2 s leaves nothing of a 2 s deadline.
+mkdir "$tmp/slowg"; printf '#!/bin/sh\nsleep 2\nexec "%s" "$@"\n' "$(command -v git)" > "$tmp/slowg/git"; chmod +x "$tmp/slowg/git"
+PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: the time finding the root takes counts against that deadline" says "too many paths to check in time, 0 of them checked when its 2 s deadline passed" guardp "$two"
+# Each path's run searches the PATH the first one left, also where that bash
+# was started with none, whose own PATH is not exported: both find this jq.
+mkdir "$tmp/ownjq"; printf '#!/bin/sh\ncase "$*" in *.session*) echo x >> "%s/own" ;; esac\nexec "%s" "$@"\n' "$tmp" "$(command -v jq)" > "$tmp/ownjq/jq"; chmod +x "$tmp/ownjq/jq"
+t 0 "guard: an edit naming two paths passes under a PATH not exported" env -u PATH "$BASH" -c 'PATH=$1; . "$2" guard' _ "$tmp/ownjq:$PATH" "$here/bin/hermy" <<<"{\"session\":\"sess-a\",\"paths\":$two}"
+t 0 "guard: and each path's run had the PATH the first one left" test "$(wc -l < "$tmp/own")" -eq 2
 cp .hermy.yml "$tmp/dl.yml"; echo 'guard: warn' >> .hermy.yml
 HERMY_GUARD_BUDGET=0 t 2 "guard: and so under guard: warn" guardp "$two"
 # Under guard: warn a path let through with a note keeps it when another asks:
