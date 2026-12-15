@@ -10,6 +10,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 repo="$tmp/repo"; fail=0
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t JJ_USER=t JJ_EMAIL=t@t
 export CLAUDE_CODE_SESSION_ID=sess-a CLAUDE_PID=$$ # this run is one session; as() runs a command as another
+unset CLAUDE_PLUGIN_DATA # what link reads: only a case that names one has it
 
 # t <expected exit> <name> <command...>
 t() {
@@ -1179,7 +1180,7 @@ t 0 "hooks: the launcher is executable" test -x "$here/scripts/hook.sh"
 # verb and its args after the script path, onFailure and timeout. The launcher
 # prefix is asserted above, so a change to it touches that line alone.
 hookwant='[
- {"e":"SessionStart","m":"startup|resume","t":"command","a":["link","${CLAUDE_PLUGIN_DATA}"],"f":null,"o":null},
+ {"e":"SessionStart","m":"startup|resume","t":"command","a":["link"],"f":null,"o":null},
  {"e":"PreToolUse","m":"Edit|Write|NotebookEdit","t":"command","a":["guard"],"f":"block","o":10},
  {"e":"PreToolUse","m":"Bash","t":"command","a":["snap"],"f":"block","o":60},
  {"e":"PostToolUse","m":"Bash","t":"command","a":["trip"],"f":null,"o":null},
@@ -1193,6 +1194,31 @@ t 1 "hooks: both trip entries pointed at one verb fail it" hmut '.hooks.PostTool
 t 1 "hooks: PostToolUseFailure removed fails it" hmut 'del(.hooks.PostToolUseFailure)'
 t 1 "hooks: an extra hook entry fails it" hmut '.hooks.PostToolUse += [.hooks.PostToolUse[0]]'
 t 1 "hooks: an extra event fails it" hmut '.hooks.Stop = .hooks.PostToolUse'
+# What Validate, the check Anthropic's plugin directory runs, refuses:
+# listed <hooks.json> <hook.sh> <issue.sh> holds no variable but
+# CLAUDE_PLUGIN_ROOT in the first, no two dots in the second, which it reads
+# as a path above the plugin, nor a bash run through a variable (every bash
+# run there carries -p, or is the last exec) or any other program run through
+# one ($ranby: a variable where a command starts, past any assignments),
+# which could be any program, no "${0%/*}/.." on its own in the third, which
+# names the plugin root with no path after it, nor a jq run there by any
+# program but hook-in.jq (hermy_in's, refused inline), and no dollar before a
+# double quote in either script, which it reads as a translated string.
+ranby='(^|[;|&({]|(^| )(then|do|else|!|command|exec)) *([A-Za-z_]+=[^ ]* +)*"?[$][^ ;|&)]*[^ ;|&)*]( |;|[)]|$)'
+listed() { ! grep -o '[$]{[^}]*}' "$1" | grep -qvxF '${CLAUDE_PLUGIN_ROOT}' && ! grep -qF '..' "$2" && ! grep -qE '[$][^ ]* +-p|exec +"?[$]' "$2" && ! grep -qE "$ranby" "$2" && ! grep -qF '"${0%/*}/.."' "$3" && ! grep -E '^[^#]*jqh? ' "$3" | grep -qvF -- '-f "${0%/*}/hook-in.jq"' && ! grep -qF '$"' "$2" "$3"; }
+t 0 "hooks: nothing Validate refuses in hooks.json, hook.sh and issue.sh" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
+jq '.hooks.SessionStart[0].hooks[0].args += ["${CLAUDE_PLUGIN_DATA}"]' "$here/hooks/hooks.json" > "$tmp/hooks.json"
+t 1 "hooks: another variable in hooks.json fails it" listed "$tmp/hooks.json" "$here/scripts/hook.sh" "$here/scripts/issue.sh"
+for x in '..' '$"' '"$b" -p -c :' 'exec "$b"' '{ l=$("$g" -c 255 < x)' '| LC_ALL=C "$v" a b)' '|| { y=$("$q" x' '; "$b/head" x' '; $g x'; do
+  { cat "$here/scripts/hook.sh"; echo "# $x"; } > "$tmp/vhook.sh"
+  t 1 "hooks: a $x in hook.sh fails it" listed "$here/hooks/hooks.json" "$tmp/vhook.sh" "$here/scripts/issue.sh"
+done
+{ cat "$here/scripts/issue.sh"; echo '# $"'; } > "$tmp/vissue.sh"
+t 1 'hooks: a $" in issue.sh fails it' listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
+{ cat "$here/scripts/issue.sh"; echo '# cd -P "${0%/*}/.."'; } > "$tmp/vissue.sh"
+t 1 "hooks: the plugin root on its own in issue.sh fails it" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
+sed "s|-f \"\${0%/[*]}/hook-in.jq\"|'[inputs]'|" "$here/scripts/issue.sh" > "$tmp/vissue.sh"
+t 1 "hooks: hermy_in's jq program inline in issue.sh fails it" listed "$here/hooks/hooks.json" "$here/scripts/hook.sh" "$tmp/vissue.sh"
 # PostToolUseFailure is the entry a failing command fires, and hook() runs the
 # first trip, PostToolUse's: run this one too, with its payload shape.
 failtrip() { eval "set -- $(jq -r --arg r "$here" '.hooks.PostToolUseFailure[0].hooks[0] | [.command] + .args | map(split("${CLAUDE_PLUGIN_ROOT}") | join($r)) | @sh' "$here/hooks/hooks.json")"; printf '{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_use_id":"w","error":"Exit code 1"}' | env CLAUDE_PROJECT_DIR="$repo" "$@"; }
@@ -1489,15 +1515,15 @@ for b in "" "$tmp/sysbash:"; do
     wire snap w; echo x > stray.txt; t 2 "hooks: $w leaves trip on" hook trip '{"tool_use_id":"w"}' "$e" PATH="$b$PATH"; rm stray.txt
   done
 done
-# The launcher (scripts/hook.sh) runs no bash, git, sed or jq a command in
-# the project could plant first on PATH: behind a relative entry, an empty
+# The launcher (scripts/hook.sh) runs no bash, git, sed, jq, head, tr or
+# readlink a command in the project could plant first on PATH: behind a relative entry, an empty
 # one (the hook's working directory, here the root) or an absolute one in the
 # project, by its spelling or a link on the way (nl, a link in the project to
 # a directory outside it, and via, one outside through nl), nor, for a
 # session opened in a subdirectory, one in the root it resolves to. Each
 # planted one leaves a mark, and none may.
-cp .git/info/exclude "$tmp/exclude"; printf '/nm/\n/nl\n/bash\n/git\n/sed\n/jq\n/.gitconfig\n' >> .git/info/exclude
-mkdir nm sub; for x in bash git sed jq; do printf '#!/bin/sh\necho %s >> "%s/planted"\nexit 0\n' "$x" "$tmp" > "nm/$x"; chmod +x "nm/$x"; cp "nm/$x" "$x"; done
+cp .git/info/exclude "$tmp/exclude"; printf '/nm/\n/nl\n/bash\n/git\n/sed\n/jq\n/head\n/tr\n/readlink\n/.tool-versions\n/.gitconfig\n' >> .git/info/exclude
+mkdir nm sub; for x in bash git sed jq head tr readlink; do printf '#!/bin/sh\necho %s >> "%s/planted"\nexit 0\n' "$x" "$tmp" > "nm/$x"; chmod +x "nm/$x"; cp "nm/$x" "$x"; done
 mkdir "$tmp/lo"; cp nm/* "$tmp/lo/"; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"
 agent="{\"session_id\":\"sess-a\",\"tool_input\":{\"file_path\":\"$repo/.claude/x\"}}" main="{\"session_id\":\"sess-a\",\"tool_input\":{\"file_path\":\"$repo/README.md\"}}"
 # from <dir> <command...>: the command, run from that directory
@@ -1541,12 +1567,72 @@ from "$tmp/jo/.worktrees/x" hook guard "$agent" "CLAUDE_PROJECT_DIR=$tmp/jo/.wor
 t 1 "launcher: from a worktree of a project outside git, ran nothing planted in the project" test -e "$tmp/planted"
 rm -r "$tmp/jo"
 # It is POSIX sh, and runs under macOS's /bin/sh and under dash.
+# under <sh> <verb> <payload> <NAME=value...>: the launcher, run by that sh
+under() { local s=$1 v=$2 p=$3; shift 3; printf %s "$p" | env CLAUDE_PROJECT_DIR="$repo" "$@" "$s" "$here/scripts/hook.sh" "$v"; }
+mkdir -p "$tmp/dirb/bash" "$tmp/first"; printf '#!/bin/sh\n[ "$2" = -c ] || echo "first ran, PATH=$PATH"\n' > "$tmp/first/bash"; chmod +x "$tmp/first/bash"
+# wrap's bash is a script needing a program from another PATH directory (tool),
+# shim's one that fails where the working directory holds .nobash, as a
+# version manager's does on the version a project names, and pct's one that
+# runs, in a directory with a %, which dash reads as a path option and skips.
+pct="$tmp/pct%builtin"; mkdir "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"; printf '#!/bin/sh\nexit 0\n' > "$pct/bash"
+printf '#!/bin/sh\ntouch "%s/wrapped"\n' "$tmp" > "$tmp/tool/wraptool"; printf '#!/bin/sh\nwraptool && exec "%s" "$@"\n' "$(command -v bash)" > "$tmp/wrap/bash"
+printf '#!/bin/sh\n[ ! -e .nobash ] || exit 126\nexec "%s" "$@"\n' "$(command -v bash)" > "$tmp/shim/bash"; chmod +x "$tmp/tool/wraptool" "$tmp/wrap/bash" "$tmp/shim/bash" "$pct/bash"
+# vm/shims holds a version manager's stand-ins, each running the program of
+# its name in the directory a file in the project names (the planted ones),
+# vj/shims jj's alone; vl is a link to the first, lk/shims one to its like
+# under another name, and mid one to lk/shims. A folder under one named shims,
+# or its parent, is no version manager's: vm/shims/bin and first/shims/..
+echo "$repo/nm" > .tool-versions; sed 's/echo git/echo jj/' nm/git > nm/jj; chmod +x nm/jj; mkdir -p "$tmp/vm/shims" "$tmp/vj/shims" "$tmp/lk" "$tmp/jjstub"
+for x in bash git jq jj; do printf '#!/bin/sh\nread -r p < "%s/.tool-versions" && exec "$p/%s" "$@"\n' "$repo" "$x" > "$tmp/vm/shims/$x"; chmod +x "$tmp/vm/shims/$x"; done
+cp "$tmp/vm/shims/jj" "$tmp/vj/shims/"; cp -R "$tmp/vm/shims" "$tmp/stand"; ln -s "$tmp/stand" "$tmp/lk/shims"; ln -s "$tmp/vm/shims" "$tmp/vl"; ln -s "$tmp/lk/shims" "$tmp/mid"
+cp -R "$tmp/first" "$tmp/vm/shims/bin"; mkdir "$tmp/first/shims"
+printf '#!/bin/sh\necho "jj 0.37.0"\n' > "$tmp/jjstub/jj"; chmod +x "$tmp/jjstub/jj"
 for sh in /bin/sh /bin/dash; do
   [ -x "$sh" ] || continue
   rm -f "$tmp/planted"
   t 0 "launcher: under $sh, guard lets the agent dir through" sh -c 'printf %s "$1" | CLAUDE_PROJECT_DIR="$2" PATH="nm:$PATH" "$3" "$4" guard' - "$agent" "$repo" "$sh" "$here/scripts/hook.sh"
   t 2 "launcher: under $sh, guard blocks the main checkout" sh -c 'printf %s "$1" | CLAUDE_PROJECT_DIR="$2" PATH="nm:$PATH" "$3" "$4" guard' - "$main" "$repo" "$sh" "$here/scripts/hook.sh"
   t 1 "launcher: under $sh, and ran nothing planted" test -e "$tmp/planted"
+  # macOS's /bin/sh is bash, which imports an exported function named bash.
+  fn="BASH_FUNC_bash%%=() { echo bash >> '$tmp/planted'; }"
+  t 0 "launcher: under $sh, guard lets the agent dir through past an exported function named bash" under "$sh" guard "$agent" "$fn"
+  t 2 "launcher: under $sh, guard blocks the main checkout past it" under "$sh" guard "$main" "$fn"
+  t 1 "launcher: under $sh, and the function did not run" test -e "$tmp/planted"
+  # Nor does a function named head, tr or readlink, or one planted in the
+  # project: PATH holds a link, which the walk reads.
+  fn="() { echo fn >> '$tmp/planted'; }"
+  t 0 "launcher: under $sh, guard lets the agent dir through past a head, tr and readlink planted and exported as functions" under "$sh" guard "$agent" "PATH=$repo/nm:$tmp/via:$PATH" "BASH_FUNC_head%%=$fn" "BASH_FUNC_tr%%=$fn" "BASH_FUNC_readlink%%=$fn"
+  t 1 "launcher: under $sh, and none of them ran" test -e "$tmp/planted"
+  t 0 "launcher: under $sh, runs the first bash on PATH outside the project, past a directory named bash" says '^first ran' under "$sh" guard "$agent" "PATH=$repo/nm:$tmp/dirb:$tmp/first:$PATH"
+  t 0 "launcher: under $sh, hands on an entry holding .. in its physical spelling" says "^first ran, PATH=$(cd "$tmp/first" && pwd -P):" under "$sh" guard "$agent" "PATH=$tmp/dirb/../first:$PATH"
+  rm -f "$tmp/wrapped"
+  t 0 "launcher: under $sh, guard lets the agent dir through under a bash that is a wrapper script needing a program elsewhere on PATH" under "$sh" guard "$agent" "PATH=$tmp/wrap:$tmp/tool:$PATH"
+  t 2 "launcher: under $sh, guard blocks the main checkout under it" under "$sh" guard "$main" "PATH=$tmp/wrap:$tmp/tool:$PATH"
+  t 0 "launcher: under $sh, and the wrapper ran" test -e "$tmp/wrapped"
+  t 2 "launcher: under $sh, refuses with the only bash in a directory with a % in its name" under "$sh" guard "$agent" "PATH=$pct"
+  t 0 "launcher: under $sh, and says so" says 'no bash on PATH outside the project at' under "$sh" guard "$agent" "PATH=$pct"
+  t 0 "launcher: under $sh, runs the bash after a directory with a % in its name" says '^first ran' under "$sh" guard "$agent" "PATH=$pct:$tmp/first:$PATH"
+  t 0 "launcher: under $sh, guard lets the agent dir through under a version manager's bash" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"
+  touch .nobash; t 2 "launcher: under $sh, guard refuses when that bash cannot run in the hook's working directory alone" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"; rm .nobash
+  rm -f "$tmp/planted"
+  for p in "$tmp/vm/shims/bin" "$tmp/first/shims/.."; do t 0 "launcher: under $sh, runs the first bash in a folder that is not itself the shims on its path (${p//"$tmp/"})" says '^first ran' under "$sh" guard "$agent" "PATH=$p:$PATH"; done
+  for p in "$tmp/vm/shims" "$tmp/sysbash:$tmp/vm/shims" "$tmp/vl" "$tmp/lk/shims/" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/."; do
+    w="a version manager's stand-ins (${p//"$tmp/"})"
+    t 0 "launcher: under $sh, guard lets the agent dir through past $w" under "$sh" guard "$agent" "PATH=$p:$PATH"
+    t 2 "launcher: under $sh, guard blocks the main checkout past $w" under "$sh" guard "$main" "PATH=$p:$PATH"
+    t 0 "launcher: under $sh, snap lets a command through past $w" under "$sh" snap "$(payload true)" "PATH=$p:$PATH"
+    echo x > stray.txt; t 2 "launcher: under $sh, trip still trips on a stray file past $w" under "$sh" trip '{"tool_use_id":"sh"}' "PATH=$p:$PATH"; rm stray.txt
+    t 1 "launcher: under $sh, and no file in the project picked a program through $w" test -e "$tmp/planted"
+  done
+  mkdir -p .jj/repo; rm -f "$tmp/planted"
+  t 0 "launcher: under $sh, snap lets a command through past a version manager's jj where the root holds a .jj" under "$sh" snap "$(payload true)" "PATH=$tmp/vj/shims:$tmp/jjstub:$PATH"
+  t 0 "launcher: under $sh, and so does trip" under "$sh" trip '{"tool_use_id":"sh"}' "PATH=$tmp/vj/shims:$tmp/jjstub:$PATH"
+  t 1 "launcher: under $sh, and no file in the project picked a jj" test -e "$tmp/planted"
+  rm -r .jj
+  for p in "no bash on PATH outside the project at:$tmp/vm/shims" "the edit guard needs jq:$tmp/vm/shims:$tmp/nojq"; do
+    t 2 "launcher: under $sh, guard refuses with the only one in a version manager's shims: ${p%%:*}" under "$sh" guard "$agent" "PATH=${p#*:}"
+    t 0 "launcher: under $sh, and says why: ${p%%:*}" says "${p%%:*}.* a version manager's shims folder is skipped" under "$sh" guard "$agent" "PATH=${p#*:}"
+  done
 done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
@@ -1571,14 +1657,19 @@ for p in "none:$tmp/nobash" "one in the project alone:$repo/nm" "a relative one 
   t 0 "launcher: and says so, ${p%%:*}" says 'no bash on PATH outside the project at' hook guard "$agent" PATH="${p#*:}"
 done
 # A bash it picks that cannot run (an interpreter that is gone, a file that is
-# no program) is refused the same way, exit 2, never /bin/sh's own 1, 126 or 127.
+# no program) is refused the same way, exit 2, never /bin/sh's own 1, 126 or
+# 127, nor passed over for the working one later on PATH, as dash's exec would.
 mkdir "$tmp/badint" "$tmp/badbin"; printf '#!/nonexistent/sh\n' > "$tmp/badint/bash"; printf '\177ELF\001\001\001\000\000\000' > "$tmp/badbin/bash"; chmod +x "$tmp/badint/bash" "$tmp/badbin/bash"
 for d in badint badbin; do
   t 2 "launcher: guard refuses when the bash it picks cannot run ($d)" hook guard "$agent" PATH="$tmp/$d:$PATH"
   t 2 "launcher: snap refuses when the bash it picks cannot run ($d)" hook snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: and says so ($d)" says 'cannot run, so the hermy guard hook' hook guard "$agent" PATH="$tmp/$d:$PATH"
+  [ -x /bin/dash ] || continue
+  t 2 "launcher: under /bin/dash, guard refuses when the bash it picks cannot run ($d)" under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
+  t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
+  t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin"
+rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/mid" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"
 # git and jj read the user's config from HOME and XDG_CONFIG_HOME: one in the
 # project, whose core.fsmonitor would leave a mark, makes snap refuse before
 # its first git call, in either guard mode, naming the variable, and trip
@@ -1643,6 +1734,10 @@ for v in block warn; do
   t 0 "tools: $v, and names it" says '^hermy: no jj is on PATH outside the project' hook snap "$(payload true)" PATH="$repo/nm:$tmp/gitonly:$tmp/nogit"
   rmdir .jj
 done
+mkdir .jj
+t 0 "tools: snap says why one in a version manager's shims alone is no git" says "no git is on PATH outside the project.* a version manager's shims folder is skipped" hook snap "$(payload true)" PATH="$tmp/vm/shims:$tmp/nogit"
+t 0 "tools: and no jj" says "no jj is on PATH outside the project.* a version manager's shims folder is skipped" hook snap "$(payload true)" PATH="$tmp/vm/shims:$tmp/gitonly:$tmp/nogit"
+rmdir .jj
 printf 'tracker: github\ndefault_branch: main\n' > .claude/coddy.yml; cp .claude/coddy.yml "$tmp/conf.tools"
 hook snap "$(payload true)" >/dev/null; echo x > stray.txt
 t 2 "tools: trip refuses a stray file with git in the project alone" hook trip '{"tool_use_id":"sh"}' PATH="$repo/nm:$tmp/nogit"
@@ -1654,7 +1749,7 @@ hook snap "$(payload true)" >/dev/null; mkdir .jj
 hook trip '{"tool_use_id":"sh"}' PATH="$repo/nm:$tmp/gitonly:$tmp/nogit" >"$tmp/tools.out" 2>"$tmp/tools.err"; got=$?
 t 0 "tools: trip refuses a command that left a .jj at the root with jj in the project alone" test "$got" = 2
 t 0 "tools: and names jj" grep -q 'no jj is on PATH outside the project' "$tmp/tools.err"
-rm -r .jj nm stray.txt "$tmp/nogit" "$tmp/gitonly"; cp "$tmp/exclude" .git/info/exclude
+rm -r .jj nm stray.txt "$tmp/nogit" "$tmp/gitonly" "$tmp/vm"; cp "$tmp/exclude" .git/info/exclude
 t 1 "create rejects a bad issue id" run create "../x" feat/x
 t 1 "claim needs a worktree first" run claim 99
 
@@ -1833,17 +1928,23 @@ t 0 "no worktree key at version 2: and it is git's, not jj's" sh -c 'test -e .wo
 git worktree remove --force .worktrees/44; git branch -qD feat/44-thing; rm -f .git/hermy/44.branch
 # Claude Code keeps an install at <P>/plugins/cache/<marketplace>/<plugin>/<version>
 # and its data at <P>/plugins/data/<plugin>-<marketplace>: link points the
-# launcher there at the install's bin/hermy, given that dir alone, and create
-# has the git hooks run it, whatever HERMY_EXEC the shell holds.
+# launcher there at the install's bin/hermy, CLAUDE_PLUGIN_DATA naming that
+# dir alone, and create has the git hooks run it, whatever HERMY_EXEC the
+# shell holds.
 fake="$tmp/plugins/cache/mkt/hermy/9.9.9" data="$tmp/plugins/data/hermy-mkt"
 mkdir -p "$fake/bin" "$fake/scripts" "$data" "$tmp/plugins/data/other"; cp "$here/bin/hermy" "$fake/bin/"; cp "$here/scripts/issue.sh" "$fake/scripts/"
 frun() { CLAUDE_PROJECT_DIR="$repo" bash "$fake/scripts/issue.sh" "$@"; }
-t 0 "link: from an install in no cache layout, nothing and exit 0" quiet run link "$data"
+CLAUDE_PLUGIN_DATA="$data" t 0 "link: from an install in no cache layout, nothing and exit 0" quiet run link
 t 0 "link: and no launcher" test -z "$(ls -A "$data")"
-t 0 "link: given another dir, nothing and exit 0" quiet frun link "$tmp/plugins/data/other"
+CLAUDE_PLUGIN_DATA="$tmp/plugins/data/other" t 0 "link: given another dir, nothing and exit 0" quiet frun link
 t 0 "link: and no launcher there" test -z "$(ls -A "$tmp/plugins/data/other")"
-t 0 "link: given its own data dir, nothing and exit 0" quiet frun link "$data"
+t 0 "link: with no CLAUDE_PLUGIN_DATA, nothing and exit 0" quiet frun link
+t 0 "link: and no launcher in its own data dir" test -z "$(ls -A "$data")"
+CLAUDE_PLUGIN_DATA="$data" t 0 "link: given its own data dir, nothing and exit 0" quiet frun link
 t 0 "link: and the launcher points at the install's bin/hermy" test "$(readlink "$data/hermy")" = "$(cd "$fake/bin" && pwd -P)/hermy"
+rm "$data/hermy"; cp "$here/scripts/hook.sh" "$fake/scripts/"
+CLAUDE_PLUGIN_DATA="$data" t 0 "link: run by the launcher, as hooks.json has it, nothing and exit 0" quiet /bin/sh "$fake/scripts/hook.sh" link
+t 0 "link: and the launcher handed it CLAUDE_PLUGIN_DATA" test "$(readlink "$data/hermy")" = "$(cd "$fake/bin" && pwd -P)/hermy"
 HERMY_EXEC=/elsewhere/hermy frun create 46 feat/46-thing >/dev/null 2>&1
 t 0 "create: from that install, the hooks run the launcher, an inherited HERMY_EXEC ignored" grep -qxF "c='$(cd "$data" && pwd -P)/hermy'" .git/hooks/hermy/pre-commit
 HERMY_EXEC="$data/hermy" run create 46 feat/46-thing >/dev/null 2>&1
@@ -2021,6 +2122,14 @@ t 2 "shim: guard refuses a path jq cannot read" sh -c "printf '{\"session_id\":\
 shimin() { printf '%s' "$2" | CLAUDE_PROJECT_DIR="$repo" bash "$here/scripts/issue.sh" "$1"; }
 t 2 "shim: guard refuses a payload whose tool_input is not an object" shimin guard '{"session_id":"sess-a","tool_input":["x"]}'
 t 2 "shim: guard refuses two JSON values in one payload" shimin guard '{"session_id":"sess-a","tool_input":{"file_path":"x"}}{"session_id":"sess-a"}'
+# hermy_in's jq program is a file of its own: an install without it refuses
+# an edit it let through, as one without jq does.
+mkdir "$tmp/nof"; cp -R "$here/bin" "$here/scripts" "$tmp/nof/"
+nofin() { printf '{"session_id":"sess-a","tool_input":{"file_path":"%s"}}' "$repo/.claude/x" | CLAUDE_PROJECT_DIR="$repo" bash "$tmp/nof/scripts/issue.sh" guard; }
+t 0 "shim: guard from a copy of the install lets the agent dir through" nofin
+rm "$tmp/nof/scripts/hook-in.jq"
+t 2 "shim: and refuses it once hook-in.jq is missing" saying 'could not read the hook payload with jq' nofin
+rm -rf "$tmp/nof"
 # snap without jq and trip with it must name one snapshot, the call id read by sed on both sides
 sharedid() { printf '{"tool_use_id":"w","session_id":"s","cwd":"%s","tool_input":{"command":"true"}}' "$repo" > "$tmp/w.json"; PATH="$tmp/nojq" run snap < "$tmp/w.json" >/dev/null && o=$(run trip < "$tmp/w.json" 2>&1) && ! grep -q "left no snapshot" <<<"$o"; }
 t 0 "shim: snap without jq and trip with it name the same snapshot" sharedid

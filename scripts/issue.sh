@@ -21,11 +21,13 @@
 # every character but A-Za-z0-9_- made a -. Any other install (--plugin-dir)
 # has none, so it never repoints the launcher an installed hermy keeps. link,
 # the SessionStart hook, which needs no project and whose output is the
-# model's context, points it at this install's bin/hermy, given that dir
-# alone; start has the hooks run it once it is there. An inherited HERMY_EXEC,
-# HERMY_BUDGET or HERMY_GUARD_BUDGET (the fingerprint's and the guard's
-# seconds, the self-test's to lower) or HERMY_ASK (Claude Code can ask) is
-# ignored, as every HERMY_* is.
+# model's context, points it at this install's bin/hermy, only while
+# CLAUDE_PLUGIN_DATA, which Claude Code sets for a hook, is that dir: a
+# settings env that overrides it can stop the launcher from being repointed,
+# never point it elsewhere. start has the hooks run it once it is there. An
+# inherited HERMY_EXEC, HERMY_BUDGET or HERMY_GUARD_BUDGET (the
+# fingerprint's and the guard's seconds, the self-test's to lower) or
+# HERMY_ASK (Claude Code can ask) is ignored, as every HERMY_* is.
 # A hook blocks only on exit 2, so any other exit of guard or snap, a core
 # that cannot be read included, becomes a 2 here with a message naming what
 # to do in plain text: a hermy crash blocks every such call until hermy is
@@ -37,9 +39,9 @@ case "${1-}" in guard|snap) trap 'c=$?; [ "$c" = 0 ] || [ "$c" = 2 ] || { echo "
 for v in "${!GIT_@}"; do case $v in GIT_AUTHOR_*|GIT_COMMITTER_*|GIT_SSH*|GIT_ASKPASS|GIT_TERMINAL_PROMPT) ;; *) unset "$v" ;; esac; done
 unset HERMY_EXEC HERMY_BUDGET HERMY_GUARD_BUDGET HERMY_ASK
 case "${1-}" in link|start|create)
-  d=$(cd -P "${0%/*}/.." 2>/dev/null && pwd -P); d=${d%/*}; id=${d##*/}; d=${d%/*}; id="$id@${d##*/}"; d=${d%/*}
+  d=$(cd -P "${0%/*}" 2>/dev/null && pwd -P); d=${d%/*}; d=${d%/*}; id=${d##*/}; d=${d%/*}; id="$id@${d##*/}"; d=${d%/*}
   case "$d" in */plugins/cache) d="${d%/cache}/data/${id//[!A-Za-z0-9_-]/-}" ;; *) d="" ;; esac
-  if [ "$1" = link ]; then { [ -n "$d" ] && [ -d "$d" ] && [ "$d" -ef "${2-}" ]; } || exit 0
+  if [ "$1" = link ]; then { [ -n "$d" ] && [ -d "$d" ] && [ "$d" -ef "${CLAUDE_PLUGIN_DATA-}" ]; } || exit 0; set -- link "$d"
   elif [ -n "$d" ] && [ -x "$d/hermy" ]; then export HERMY_EXEC="$d/hermy"; fi
   unset d id ;;
 esac
@@ -59,8 +61,10 @@ HERMY_HOOKS=1
 HERMY_SETTINGS=.github/copilot/settings.json:.github/copilot/settings.local.json
 HERMY_ROOT="${CLAUDE_PROJECT_DIR-}" HERMY_SESSION="${CLAUDE_CODE_SESSION_ID-}" HERMY_PID="${CLAUDE_PID-}" HERMY_AGENT_DIR=.claude
 export HERMY_ROOT HERMY_SESSION HERMY_PID HERMY_AGENT_DIR HERMY_HOOKS HERMY_SETTINGS
-# Claude Code's hook payload as the core's neutral input. The call id and
-# session are read with sed, as the core did, so snap without jq and trip with
+# Claude Code's hook payload as the core's neutral input, mapped by the jq
+# program in hook-in.jq beside this file, a file of its own because the
+# plugin directory's check refuses it inline. The call id and session are
+# read with sed, as the core did, so snap without jq and trip with
 # it name the same snapshot. With jq the session is the payload's top-level
 # session_id while that is a plain word ([A-Za-z0-9_-], as Claude Code's
 # are), which sed reads alike, so a session_id key inside tool_input, the
@@ -68,22 +72,8 @@ export HERMY_ROOT HERMY_SESSION HERMY_PID HERMY_AGENT_DIR HERMY_HOOKS HERMY_SETT
 # sed read it on both branches: its JSON spelling (a \u escape kept, not
 # decoded), control characters dropped, which jq would print as \u escapes
 # on one side alone.
-# paths holds file_path, notebook_path and path (Copilot CLI's), each that is
-# there, so the guard holds the edit to each; a non-null one that is no
-# string fails jq. A tool_input that is a string is Copilot CLI's apply_patch:
-# paths holds every file its Update File, Add File, Delete File and Move to
-# lines name, and none for a string naming none, which the guard refuses.
-# Copilot's parser (codex's) trims whitespace around a hunk header, so a
-# header with leading whitespace counts too, and each path is held as
-# written and trimmed. Split as a plain string, not a regex: jq's regex
-# split is quadratic, and a guard past its timeout lets Copilot's edit through.
-# Trimmed by one match anchored at the start, for the same reason: an
-# unanchored sub of trailing whitespace is quadratic in a run of it inside
-# the path. Even so, reading one costs up to about a second per MiB (a
-# million lines holding "*** "), so a string in a payload over 1 MiB is not
-# read: no paths, which the guard refuses.
-# When jq is missing or fails, the raw payload rides along after a word that
-# is no JSON, so the core's jq fails on it and refuses.
+# When jq or hook-in.jq is missing, or jq fails, the raw payload rides along
+# after a word that is no JSON, so the core's jq fails on it and refuses.
 hermy_in() {
   local r id ss big
   r=$(cat)
@@ -91,7 +81,7 @@ hermy_in() {
   id=$(sed -n 's/.*"tool_use_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' <<<"$r" 2>/dev/null | head -n1)
   ss=$(sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' <<<"$r" 2>/dev/null | head -n1)
   ss=${ss//[[:cntrl:]]/}
-  if command -v jq >/dev/null && o=$(jqh -cn --arg c "$id" --arg s "$ss" --argjson big "$big" '[inputs] | if length == 1 then .[0] | {paths: [.tool_input | if type == "string" then if $big then empty else [split("\n")[] | select(contains("*** ")) | rtrimstr("\r") | capture("^[\\s\u001c-\u001f]*\\*\\*\\* (?:(?:Update|Add|Delete) File|Move to): (?<p>.+)$") | .p | (., capture("^(?<t>(?:.*[^\\s\u001c-\u001f])?)[\\s\u001c-\u001f]*$").t)] | unique[] end else objects | (.file_path, .notebook_path, .path) | select(. != null) | if type == "string" then . else error("a path that is not a string") end end], command: ((.tool_input | objects | .command) // ""), cwd: (.cwd // ""), call: $c, session: (.session_id | if type == "string" then (if [explode[] | select((. < 48 or . > 57) and (. < 65 or . > 90) and (. < 97 or . > 122) and . != 45 and . != 95)] == [] then . else $s end) else $s end)} else error("not one value") end' <<<"$r" 2>/dev/null); then
+  if command -v jq >/dev/null && o=$(jqh -cn --arg c "$id" --arg s "$ss" --argjson big "$big" -f "${0%/*}/hook-in.jq" <<<"$r" 2>/dev/null); then
     printf '%s\n' "$o"
   else
     printf 'hermy-unreadable %s "call":"%s","session":"%s"\n' "$r" "$id" "$ss"

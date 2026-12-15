@@ -1,6 +1,6 @@
 # Enforcement limits
 
-This page holds the long lists of gaps in the shell tripwire.
+This page holds the long lists of gaps in the shell tripwire, and in how the hooks find their tools.
 You rarely need them. Read them when you want the exact edge of a check.
 Back to [How hermy enforces its rules](enforcement.md#shell-tripwire).
 
@@ -33,6 +33,20 @@ because Claude Code writes that itself when you allow a command for good.
 - A settings file over 1 MiB is compared by its size, ctime and inode alone.
   Every change to it is reported, `permissions.allow` included.
   A same-size rewrite that keeps its inode and ctime is not.
+
+## Version managers
+
+The hooks skip a `PATH` folder named `shims`, because a file in the project picks the program a tool there runs
+([bash and `PATH`](enforcement.md#bash-and-path)).
+
+- They know the folder by that name alone. A version manager's folder with another name (mise can be set to use one),
+  or a tool you linked to mise by hand, is not recognised. A file in the project still picks what it runs.
+- The git hooks `/hermy:start` writes do not skip `shims`. They matter for commits from your own terminal,
+  which is [out of model](threat-model.md#out-of-model).
+- A git filter marked `required`, as `git lfs install` marks git-lfs, needs its program on `PATH` outside `shims` too.
+  Without it, commands go unchecked while a tracked file that uses it is modified in the main checkout
+  and git needs the program to compare it (after a `touch`, or an edit that keeps the size).
+  It stays so because running it from `shims` would let a file in the project pick the program.
 
 ## What the tripwire leaves to other layers
 
