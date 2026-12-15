@@ -1590,11 +1590,17 @@ cp -R "$tmp/first" "$tmp/vm/shims/bin"; mkdir "$tmp/first/shims"
 # link to a copy of them. Nor does a directory count where one tool is a link
 # into the project (in), through it and out again (thru), to such a link (by)
 # or to a file there not made yet (yet), or is one the walk cannot follow that
-# runs all the same, here a link to a file named shims (odd); each holds a
-# planted jq too.
+# runs all the same (odd): one that cannot be read, which macOS follows, else
+# one past PATH_MAX, spelled physically; each holds a planted jq too.
 mkdir "$tmp/cs" "$tmp/ci"; cp -R "$tmp/stand" "$tmp/cs/Shims"; ln -s "$tmp/stand" "$tmp/ci/SHIMS"
-for x in in thru by yet odd; do mkdir "$tmp/$x"; cp nm/jq "$tmp/$x/jq"; done; cp nm/git "$tmp/odd/shims"
-ln -s "$repo/nm/bash" "$tmp/in/bash"; ln -s "$repo/nl/git" "$tmp/thru/git"; ln -s "$tmp/in/bash" "$tmp/by/bash"; ln -s "$repo/none/cat" "$tmp/yet/cat"; ln -s "$tmp/odd/shims" "$tmp/odd/git"
+for x in in thru by yet odd; do mkdir "$tmp/$x"; cp nm/jq "$tmp/$x/jq"; done
+ln -s "$repo/nm/bash" "$tmp/in/bash"; ln -s "$repo/nl/git" "$tmp/thru/git"; ln -s "$tmp/in/bash" "$tmp/by/bash"; ln -s "$repo/none/cat" "$tmp/yet/cat"; cp nm/git "$tmp/odd/real"; ln -s real "$tmp/odd/git"
+chmod -h 000 "$tmp/odd/git" 2>/dev/null; if readlink "$tmp/odd/git" >/dev/null; then
+  s=$(printf %0200d 0) d=$tmp/odd l=""; s=$s/$s; for x in 1 2 3 4 5 6 7 8 9 10 11; do mkdir -p "$d/$s"; ln -s "$s" "$d/a"; d=$d/a l=${l}a/; done
+  cp nm/git "$d/git"; ln -sf "${l}git" "$tmp/odd/git"
+fi
+# A tool linked to a file named shims, outside the project, is kept (sf).
+mkdir "$tmp/sf"; printf '#!/bin/sh\nexec "%s" "$@"\n' "$(command -v jq)" > "$tmp/sf/shims"; chmod +x "$tmp/sf/shims"; ln -s shims "$tmp/sf/jq"
 # One whose links stay outside keeps its place: Homebrew's layout (hb), with
 # one that reaches nothing and one that names itself.
 mkdir -p "$tmp/hb/bin" "$tmp/hb/Cellar"; cp -R "$tmp/first" "$tmp/hb/Cellar/bash"; ln -s ../Cellar/bash/bash "$tmp/hb/bin/bash"; ln -s "$tmp/none/git" "$tmp/hb/bin/git"; ln -s jq "$tmp/hb/bin/jq"
@@ -1637,6 +1643,7 @@ for sh in /bin/sh /bin/dash; do
     echo x > stray.txt; t 2 "launcher: under $sh, trip still trips on a stray file past $w" under "$sh" trip '{"tool_use_id":"sh"}' "PATH=$p:$PATH"; rm stray.txt
     t 1 "launcher: under $sh, and no file in the project picked a program through $w" test -e "$tmp/planted"
   done
+  t 0 "launcher: under $sh, guard lets the agent dir through with the only jq a link to a file named shims outside the project" under "$sh" guard "$agent" "PATH=$tmp/sf:$tmp/nojq"
   mkdir -p .jj/repo; rm -f "$tmp/planted"
   t 0 "launcher: under $sh, snap lets a command through past a version manager's jj where the root holds a .jj" under "$sh" snap "$(payload true)" "PATH=$tmp/vj/shims:$tmp/jjstub:$PATH"
   t 0 "launcher: under $sh, and so does trip" under "$sh" trip '{"tool_use_id":"sh"}' "PATH=$tmp/vj/shims:$tmp/jjstub:$PATH"
@@ -1647,6 +1654,9 @@ for sh in /bin/sh /bin/dash; do
     t 0 "launcher: under $sh, and says why: ${p%%:*}" says "${p%%:*}.* a version manager's shims folder is skipped.* and so is a folder where a program the hooks run is a link into the project" under "$sh" guard "$agent" "PATH=${p#*:}"
   done
 done
+# The core alone (unpath), as doctor reports it, finds the jq the launcher does.
+t 0 "launcher: doctor finds a jq that is a link to a file named shims outside the project too" says '^jq: ok' env HERMY_ROOT="$repo" PATH="$tmp/sf:$tmp/nojq" "$BASH" "$here/bin/hermy" doctor
+t 0 "launcher: and not one beside a link the walk cannot follow that runs" says '^jq: missing' env HERMY_ROOT="$repo" PATH="$tmp/odd:$tmp/nojq" "$BASH" "$here/bin/hermy" doctor
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
 # hook: the launcher reads 255 bytes of it, under either sh, and unpath 1024
@@ -1682,7 +1692,7 @@ for d in badint badbin; do
   t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/mid" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct" "$tmp/cs" "$tmp/ci" "$tmp/in" "$tmp/thru" "$tmp/by" "$tmp/yet" "$tmp/odd" "$tmp/hb"
+rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/mid" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct" "$tmp/cs" "$tmp/ci" "$tmp/in" "$tmp/thru" "$tmp/by" "$tmp/yet" "$tmp/odd" "$tmp/sf" "$tmp/hb"
 # Every program a hook runs is on the one list the launcher and the core check
 # for a link into the project: named links the listed ones, the system's own
 # first (a wrapper runs others), and unnamed, after it, holds a stand-in for

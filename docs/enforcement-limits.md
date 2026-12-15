@@ -46,6 +46,9 @@ The hooks skip a `PATH` folder named `shims`, because a file in the project pick
   The hooks follow links and read no script.
 - The git hooks `/hermy:start` writes skip neither `shims` nor a folder with a tool linked into the project.
   They matter for commits from your own terminal, which is [out of model](threat-model.md#out-of-model).
+- `git status`, which the hooks run, starts the clean filter your git config names.
+  The hooks skip a folder where `git-lfs` is a link into the project, but check no other filter program.
+  One on `PATH` that is a link into the project still runs, outside the sandbox.
 - A git filter marked `required`, as `git lfs install` marks git-lfs, needs its program on `PATH`
   in a folder the hooks do not skip.
   Without it, commands go unchecked while a tracked file that uses it is modified in the main checkout

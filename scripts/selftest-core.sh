@@ -401,6 +401,16 @@ tripped 0 "fingerprint: a dirty file under a clean filter, unchanged, is quiet" 
 tripped 2 "fingerprint: and changed, trips" 'echo y > filtered.txt'
 t 1 "fingerprint: and no clean filter ran" test -e "$tmp/filtered"
 rm .git/info/attributes filtered.txt; git config --unset filter.mark.clean
+# git status runs one on a tracked file whose stat changed: a git-lfs on PATH
+# that is a link into the project is skipped, and the next one there runs.
+mkdir nm "$tmp/lfs" "$tmp/lfs2"; printf '#!/bin/sh\necho x >> "%s/filtered"\nexec cat\n' "$tmp" > nm/git-lfs; sed 's/filtered/next/' nm/git-lfs > "$tmp/lfs2/git-lfs"; chmod +x nm/git-lfs "$tmp/lfs2/git-lfs"; ln -s "$repo/nm/git-lfs" "$tmp/lfs/git-lfs"
+git config filter.lfs.clean 'git-lfs clean -- %f'; echo 'README.md filter=lfs' > .git/info/attributes; touch README.md
+for v in snap trip; do
+  PATH="$tmp/lfs:$tmp/lfs2:$PATH" t 0 "fingerprint: $v passes with a tracked file under git-lfs touched" wire "$v" w
+  t 1 "fingerprint: and $v ran no git-lfs linked into the project" test -e "$tmp/filtered"
+  t 0 "fingerprint: but the next one on PATH" rm "$tmp/next"
+done
+rm -r nm "$tmp/lfs" "$tmp/lfs2" .git/info/attributes; git config --unset filter.lfs.clean
 # git status writes the index for a tracked file whose stat changed, which
 # fires post-index-change from core.hooksPath: a directory in the project
 # here (husky's .husky/_, a .githooks). The fingerprint writes no index and
@@ -1110,6 +1120,12 @@ mkdir "$tmp/slowg"; printf '#!/bin/sh\nsleep "${SLOWG:-2}"\nexec "%s" "$@"\n' "$
 PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: the time finding the root takes counts against that deadline" says "too many paths to check in time, 0 of them checked when its 2 s deadline passed" guardp "$two"
 # The walk of one path keeps its own 5 s after a git that took them all.
 PATH="$tmp/slowg:$PATH" SLOWG=5 t 0 "guard: an edit of one path passes after a git that takes 5 s" guard "$repo/.worktrees/1/a.txt"
+# A walk refused for its time names the limit it met: its own 5 s, after a git
+# that took 3, or the guard's deadline. The link slow takes 6 s to read.
+printf '#!/bin/sh\ncase "$*" in */slow) sleep 6 ;; esac\nexec "%s" "$@"\n' "$(command -v readlink)" > "$tmp/slowg/readlink"; chmod +x "$tmp/slowg/readlink"; ln -s a.txt .worktrees/1/slow
+PATH="$tmp/slowg:$PATH" SLOWG=3 t 0 "guard: an edit it took too long to follow names the walk's 5 s, after a git that takes 3 s" says 'could not follow .* or more than 5 seconds)' guard "$repo/.worktrees/1/slow"
+PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: and the guard's deadline, once that is what cut it short" says "could not follow .* or past the guard's 2 s deadline)" guard "$repo/.worktrees/1/a.txt"
+rm .worktrees/1/slow
 # Each path's run searches the PATH the first one left, also where that bash
 # was started with none, whose own PATH is not exported: both find this jq.
 mkdir "$tmp/ownjq"; printf '#!/bin/sh\ncase "$*" in *.session*) echo x >> "%s/own" ;; esac\nexec "%s" "$@"\n' "$tmp" "$(command -v jq)" > "$tmp/ownjq/jq"; chmod +x "$tmp/ownjq/jq"

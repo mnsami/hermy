@@ -50,7 +50,7 @@ Answers live in `<root>/.claude/hermy/onboard-answers.json`: Read it first (miss
 
 ## Steps
 
-1. checks (keys on `jq`, `jj`, `pkg`). `missing` covers one only in a version manager's `shims` folder, which the hooks skip: say so. No question call; in this order:
+1. checks (keys on `jq`, `jj`, `pkg`). `missing` covers one only in a folder the hooks skip, a version manager's `shims` or one where a program they run is a link into the project: say so. No question call; in this order:
    - `jq: missing` → say the edit guard blocks every edit without it, then run the command for `pkg`: `brew install jq`, `sudo apt-get install -y jq`, `sudo dnf install -y jq` or `winget install jqlang.jq`. `pkg: none` → nothing to run: say to install jq for `os` from https://jqlang.org/download/ and stop. Declined or failed → stop here, nothing written: say to run that command in their own terminal, then `/hermy:onboard` again.
    - `jj: missing` → say `worktree: jj` needs it, then run the command for `pkg`: `brew install jj`, `sudo dnf copr enable -y aldantanneo/jj-vcs && sudo dnf install -y jj-cli` or `winget install jj-vcs.jj`. `apt-get` or `none` → no package: name https://docs.jj-vcs.dev/latest/install-and-setup/ and count it as declined. Declined or failed → `jj: declined`.
    - Either installed → run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect.sh"` again: its `jq` and `jj` are Detected's from here on, for this step's save and step 3. `jq` still `missing` → the install landed off this shell's `PATH` (winget): stop, nothing written, and say to open a new terminal, then `/hermy:onboard` again. `jj` still `missing` → `jj: declined`.

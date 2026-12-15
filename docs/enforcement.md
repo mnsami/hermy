@@ -359,6 +359,8 @@ What it does with that:
     Branch protection catches it at the push.
   - A clean filter. The check runs none on a new file. But `git status` still runs the clean filter of a driver
     you set up in your git config, on a modified tracked file whose `.gitattributes` names it.
+    A `git-lfs` on `PATH` that is a link into the project is skipped;
+    [another filter program is not](enforcement-limits.md#version-managers).
   - A jj workspace whose path jj cannot give (made before jj 0.38, or, before jj 0.46, its directory gone).
   - A git worktree moved, renamed or re-created by a command that also broke git's own record of worktrees.
 - **Needs:** `git`, and `jj` where the project holds a `.jj` (0.38 or later to list its workspaces).

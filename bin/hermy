@@ -112,8 +112,9 @@ toshims() { inproj "$1" || [[ $c/$p =~ ^[Ss][Hh][Ii][Mm][Ss]/[./]*$ && $p != *..
 # or a %, or named shims, in any case, as given, by a link on the way
 # (toshims) or where it lands (a version manager's stand-ins, whose program a
 # file in the project picks), or holding a program the hooks run (the
-# launcher's list, which the self-test holds this one to) that is a link into
-# the project, or one that cannot be followed and can run, dropped, and every
+# launcher's list, git-lfs in it, which git status runs as a clean filter; the
+# self-test holds this one to it) that is a link into the project, or one that
+# cannot be followed and can run, dropped, and every
 # one that lies at or under $1 or the checkout
 # above an absolute $1 (the nearest directory whose .git git takes for a
 # main checkout's, its HEAD read no further than a NUL or 1024 characters,
@@ -148,7 +149,7 @@ unpath() {
     case "$e" in /*) follow "$e" toshims && [ -d "$rp" ] && ! inproj "$rp" || continue ;; *) continue ;; esac
     case "$rp" in *:*|*%*|*/[Ss][Hh][Ii][Mm][Ss]) continue ;; esac
     e=$rp
-    for q in awk bash cat cksum cmp comm cp cut find git grep head jj jq ln mkdir mktemp mv ps readlink rm rmdir sed sleep sort stat tr wc xargs; do
+    for q in awk bash cat cksum cmp comm cp cut find git git-lfs grep head jj jq ln mkdir mktemp mv ps readlink rm rmdir sed sleep sort stat tr wc xargs; do
       [ -L "$e/$q" ] || continue
       follow "$e/$q" inproj || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
     done
@@ -764,9 +765,9 @@ if [ "${1-}" = guard ]; then
   # (HERMY_GUARD_BUDGET, a whole number, lowers it: the self-test's, and what
   # an edit naming several paths hands each path's run, the seconds left),
   # and the walk no later than that.
-  budget=$((SECONDS + 5)) gdl=8
+  budget=$((SECONDS + 5)) gdl=8 lim="more than 5 seconds"
   case "${HERMY_GUARD_BUDGET-}" in ''|*[!0-9]*) ;; *) [ "${#HERMY_GUARD_BUDGET}" -gt 4 ] || [ "$((10#$HERMY_GUARD_BUDGET))" -ge "$gdl" ] || gdl=$((10#$HERMY_GUARD_BUDGET)) ;; esac
-  [ "$gdl" -ge "$budget" ] || budget=$gdl
+  [ "$gdl" -ge "$budget" ] || { budget=$gdl; lim="past the guard's $gdl s deadline"; }
   # No config: inert, unless a started issue's leftovers say it was removed
   # (left): then every edit is refused but a Write of a config (below).
   tamp=""; [ -f "$conf" ] || { left || exit 0; tamp=1; }
@@ -914,7 +915,7 @@ if [ "${1-}" = guard ]; then
   # The root's directory is compared by identity (-ef), not by name: macOS
   # reaches it through the /System/Volumes/Data firmlink too, which bash's
   # pwd -P keeps, as it would a bind mount.
-  nf="the edit guard could not follow $f to where the edit lands (a cd or readlink failed, a link or directory into /proc or /dev/fd, more than 40 links, a path past 4096 bytes, a .. after a missing directory, or more than $budget seconds)."
+  nf="the edit guard could not follow $f to where the edit lands (a cd or readlink failed, a link or directory into /proc or /dev/fd, more than 40 links, a path past 4096 bytes, a .. after a missing directory, or $lim)."
   nm=$(byname "$f" && printf x) && nm=${nm%?x} && at=$(phys "$nm" new) && at=${at%x} || die "$nf"
   pr=$(cd "$root" && pwd -P && printf x) && pr=${pr%?x} || pr=$root
   # Removed (tamp), /hermy:config stops on NOT_ONBOARDED, so the ask names none.

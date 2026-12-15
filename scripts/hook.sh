@@ -23,7 +23,8 @@
 # its own spelling and every link on the way count, not only where it lands:
 # a link in the project a command repointed outside it, or one outside that
 # goes through one there. Dropped too is an entry where a program guard, snap,
-# trip or link runs (the names in the PATH loop, the core's unpath's too) is a
+# trip or link runs (the names in the PATH loop, the core's unpath's too, with
+# git-lfs, which git status runs as a clean filter) is a
 # link that, followed the same way, enters the project, its target made or
 # not, or that cannot be followed yet can run; one that reaches nothing,
 # outside the project, is let be. A link is read with the readlink in
@@ -64,8 +65,9 @@ nl='
 '
 # f: absolute path $1 followed into d, physical; status 2 when a directory on
 # the way lies at or under the project (o), 1 when it cannot be followed (past
-# 40 links, a step that is no directory, a link unread), or when $1 or a link
-# on the way names a shims, in any case, nothing but / and . after it. d
+# 40 links, a step that is no directory, a link unread), or, with no $2, when
+# $1 or a link on the way names a shims, in any case, nothing but / and .
+# after it (a tool linked to a file of that name is no such folder). d
 # itself is the caller's to check. .[.] is the parent directory: Anthropic's
 # plugin check reads two dots together as a path above the plugin.
 f() {
@@ -75,7 +77,7 @@ f() {
     ! o "$d" || return 2
     c=${p%%/*}; case $p in */*) p=${p#*/}; p=${p:-.} ;; *) p='' ;; esac
     case $c in ''|.) continue ;; .[.]) d=${d%/*}; continue ;; esac
-    case $c in [Ss][Hh][Ii][Mm][Ss]) case $p in *[!/.]*|*.[.]*) ;; *) return 1 ;; esac ;; esac
+    [ -n "$2" ] || case $c in [Ss][Hh][Ii][Mm][Ss]) case $p in *[!/.]*|*.[.]*) ;; *) return 1 ;; esac ;; esac
     if [ -L "$d/$c" ]; then
       [ "$i" -lt 40 ] || return 1
       i=$((i + 1))
@@ -93,9 +95,9 @@ while [ -n "$s" ]; do
   case $e in /*) f "$e" && [ -d "$d" ] && ! o "$d" || continue ;; *) continue ;; esac
   case $d in *:*|*%*|*/[Ss][Hh][Ii][Mm][Ss]) continue ;; esac
   e=$d
-  for q in awk bash cat cksum cmp comm cp cut find git grep head jj jq ln mkdir mktemp mv ps readlink rm rmdir sed sleep sort stat tr wc xargs; do
+  for q in awk bash cat cksum cmp comm cp cut find git git-lfs grep head jj jq ln mkdir mktemp mv ps readlink rm rmdir sed sleep sort stat tr wc xargs; do
     [ -L "$e/$q" ] || continue
-    f "$e/$q" || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
+    f "$e/$q" tool || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
   done
   n=$n${n:+:}$e
   [ -n "$b" ] || [ ! -f "$e/bash" ] || [ ! -x "$e/bash" ] || b=$e
