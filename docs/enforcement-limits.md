@@ -39,11 +39,15 @@ because Claude Code writes that itself when you allow a command for good.
 The hooks skip a `PATH` folder named `shims`, because a file in the project picks the program a tool there runs
 ([bash and `PATH`](enforcement.md#bash-and-path)).
 
-- They know the folder by that name alone. A version manager's folder with another name (mise can be set to use one),
-  or a tool you linked to mise by hand, is not recognised. A file in the project still picks what it runs.
-- The git hooks `/hermy:start` writes do not skip `shims`. They matter for commits from your own terminal,
-  which is [out of model](threat-model.md#out-of-model).
-- A git filter marked `required`, as `git lfs install` marks git-lfs, needs its program on `PATH` outside `shims` too.
+- They know the folder by that name alone, in any case. A version manager's folder with another name
+  (mise can be set to use one), or a tool you linked to mise by hand, is not recognised.
+  A file in the project still picks what it runs.
+- A wrapper script outside the project that starts a file in the project is not recognised either.
+  The hooks follow links and read no script.
+- The git hooks `/hermy:start` writes skip neither `shims` nor a folder with a tool linked into the project.
+  They matter for commits from your own terminal, which is [out of model](threat-model.md#out-of-model).
+- A git filter marked `required`, as `git lfs install` marks git-lfs, needs its program on `PATH`
+  in a folder the hooks do not skip.
   Without it, commands go unchecked while a tracked file that uses it is modified in the main checkout
   and git needs the program to compare it (after a `touch`, or an edit that keeps the size).
   It stays so because running it from `shims` would let a file in the project pick the program.

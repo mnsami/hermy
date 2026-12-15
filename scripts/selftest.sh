@@ -1586,6 +1586,18 @@ echo "$repo/nm" > .tool-versions; sed 's/echo git/echo jj/' nm/git > nm/jj; chmo
 for x in bash git jq jj; do printf '#!/bin/sh\nread -r p < "%s/.tool-versions" && exec "$p/%s" "$@"\n' "$repo" "$x" > "$tmp/vm/shims/$x"; chmod +x "$tmp/vm/shims/$x"; done
 cp "$tmp/vm/shims/jj" "$tmp/vj/shims/"; cp -R "$tmp/vm/shims" "$tmp/stand"; ln -s "$tmp/stand" "$tmp/lk/shims"; ln -s "$tmp/vm/shims" "$tmp/vl"; ln -s "$tmp/lk/shims" "$tmp/mid"
 cp -R "$tmp/first" "$tmp/vm/shims/bin"; mkdir "$tmp/first/shims"
+# The name is read in any case: cs/Shims holds them too, and ci/SHIMS is a
+# link to a copy of them. Nor does a directory count where one tool is a link
+# into the project (in), through it and out again (thru), to such a link (by)
+# or to a file there not made yet (yet), or is one the walk cannot follow that
+# runs all the same, here a link to a file named shims (odd); each holds a
+# planted jq too.
+mkdir "$tmp/cs" "$tmp/ci"; cp -R "$tmp/stand" "$tmp/cs/Shims"; ln -s "$tmp/stand" "$tmp/ci/SHIMS"
+for x in in thru by yet odd; do mkdir "$tmp/$x"; cp nm/jq "$tmp/$x/jq"; done; cp nm/git "$tmp/odd/shims"
+ln -s "$repo/nm/bash" "$tmp/in/bash"; ln -s "$repo/nl/git" "$tmp/thru/git"; ln -s "$tmp/in/bash" "$tmp/by/bash"; ln -s "$repo/none/cat" "$tmp/yet/cat"; ln -s "$tmp/odd/shims" "$tmp/odd/git"
+# One whose links stay outside keeps its place: Homebrew's layout (hb), with
+# one that reaches nothing and one that names itself.
+mkdir -p "$tmp/hb/bin" "$tmp/hb/Cellar"; cp -R "$tmp/first" "$tmp/hb/Cellar/bash"; ln -s ../Cellar/bash/bash "$tmp/hb/bin/bash"; ln -s "$tmp/none/git" "$tmp/hb/bin/git"; ln -s jq "$tmp/hb/bin/jq"
 printf '#!/bin/sh\necho "jj 0.37.0"\n' > "$tmp/jjstub/jj"; chmod +x "$tmp/jjstub/jj"
 for sh in /bin/sh /bin/dash; do
   [ -x "$sh" ] || continue
@@ -1616,8 +1628,9 @@ for sh in /bin/sh /bin/dash; do
   touch .nobash; t 2 "launcher: under $sh, guard refuses when that bash cannot run in the hook's working directory alone" under "$sh" guard "$agent" "PATH=$tmp/shim:$PATH"; rm .nobash
   rm -f "$tmp/planted"
   for p in "$tmp/vm/shims/bin" "$tmp/first/shims/.."; do t 0 "launcher: under $sh, runs the first bash in a folder that is not itself the shims on its path (${p//"$tmp/"})" says '^first ran' under "$sh" guard "$agent" "PATH=$p:$PATH"; done
-  for p in "$tmp/vm/shims" "$tmp/sysbash:$tmp/vm/shims" "$tmp/vl" "$tmp/lk/shims/" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/."; do
-    w="a version manager's stand-ins (${p//"$tmp/"})"
+  t 0 "launcher: under $sh, runs the first bash in a folder whose links stay outside the project" says "^first ran, PATH=$(cd "$tmp/hb/bin" && pwd -P):" under "$sh" guard "$agent" "PATH=$tmp/hb/bin:$PATH"
+  for p in "$tmp/vm/shims" "$tmp/sysbash:$tmp/vm/shims" "$tmp/vl" "$tmp/lk/shims/" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/cs/Shims" "$tmp/ci/SHIMS" "$tmp/ci/SHIMS/." "$tmp/in" "$tmp/thru" "$tmp/by" "$tmp/yet" "$tmp/odd"; do
+    w="a version manager's stand-ins or a tool linked into the project (${p//"$tmp/"})"
     t 0 "launcher: under $sh, guard lets the agent dir through past $w" under "$sh" guard "$agent" "PATH=$p:$PATH"
     t 2 "launcher: under $sh, guard blocks the main checkout past $w" under "$sh" guard "$main" "PATH=$p:$PATH"
     t 0 "launcher: under $sh, snap lets a command through past $w" under "$sh" snap "$(payload true)" "PATH=$p:$PATH"
@@ -1629,9 +1642,9 @@ for sh in /bin/sh /bin/dash; do
   t 0 "launcher: under $sh, and so does trip" under "$sh" trip '{"tool_use_id":"sh"}' "PATH=$tmp/vj/shims:$tmp/jjstub:$PATH"
   t 1 "launcher: under $sh, and no file in the project picked a jj" test -e "$tmp/planted"
   rm -r .jj
-  for p in "no bash on PATH outside the project at:$tmp/vm/shims" "the edit guard needs jq:$tmp/vm/shims:$tmp/nojq"; do
-    t 2 "launcher: under $sh, guard refuses with the only one in a version manager's shims: ${p%%:*}" under "$sh" guard "$agent" "PATH=${p#*:}"
-    t 0 "launcher: under $sh, and says why: ${p%%:*}" says "${p%%:*}.* a version manager's shims folder is skipped" under "$sh" guard "$agent" "PATH=${p#*:}"
+  for p in "no bash on PATH outside the project at:$tmp/vm/shims:$tmp/in" "the edit guard needs jq:$tmp/vm/shims:$tmp/in:$tmp/nojq"; do
+    t 2 "launcher: under $sh, guard refuses with the only ones in a version manager's shims and beside a tool linked into the project: ${p%%:*}" under "$sh" guard "$agent" "PATH=${p#*:}"
+    t 0 "launcher: under $sh, and says why: ${p%%:*}" says "${p%%:*}.* a version manager's shims folder is skipped.* and so is a folder where a program the hooks run is a link into the project" under "$sh" guard "$agent" "PATH=${p#*:}"
   done
 done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
@@ -1669,7 +1682,29 @@ for d in badint badbin; do
   t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/mid" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct"
+rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/mid" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct" "$tmp/cs" "$tmp/ci" "$tmp/in" "$tmp/thru" "$tmp/by" "$tmp/yet" "$tmp/odd" "$tmp/hb"
+# Every program a hook runs is on the one list the launcher and the core check
+# for a link into the project: named links the listed ones, the system's own
+# first (a wrapper runs others), and unnamed, after it, holds a stand-in for
+# every other command here, which leaves its name.
+progs() { sed -n 's/^ *for q in \(.*\); do$/\1/p' "$1"; }
+l=$(progs "$here/scripts/hook.sh")
+t 0 "launcher: checks the programs the core does" test "${l:-none}" = "$(progs "$here/bin/hermy")"
+mkdir -p "$tmp/named" "$tmp/unnamed" "$tmp/ld" .git/hermy/77 .worktrees/77; echo "sess-a 1 x" > .git/hermy/77/owner
+for x in $l; do p=$(PATH="/usr/bin:/bin:$PATH"; type -P "$x") && ln -s "$p" "$tmp/named/$x"; done
+compgen -c | grep -vx '[.]' | sort -u | while IFS= read -r x; do [ -L "$tmp/named/$x" ] || printf '#!/bin/sh\necho "${0##*/}" >> "%s/unlisted"\nexit 127\n' "$tmp" > "$tmp/unnamed/$x"; done
+(cd "$tmp/unnamed" && chmod +x ./*); p="PATH=$tmp/named:$tmp/unnamed"
+t 0 "launcher: with the listed programs alone, guard lets an edit in a claimed worktree through" hook guard "${agent/.claude/.worktrees/77}" "$p"
+t 2 "launcher: and blocks the main checkout" hook guard "$main" "$p"
+mkdir -p .jj/repo; hook snap "$(payload true)" "$p" >/dev/null 2>&1; rm -r .jj # jj, where there is one
+head -c 1100000 /dev/zero > big.bin; cp .claude/coddy.yml "$tmp/conf.named"; echo '{"a":1}' > .claude/settings.json
+t 0 "launcher: and snap lets a command through" hook snap "$(payload true)" "$p"
+echo x > stray.txt; echo x >> .claude/coddy.yml; hook trip '{"tool_use_id":"sh"}' "$p" >/dev/null 2>"$tmp/named.err"
+t 0 "launcher: and trip reports a stray file" grep -q 'changed the main checkout: stray\.txt' "$tmp/named.err"
+t 0 "launcher: and puts the config back" cmp -s .claude/coddy.yml "$tmp/conf.named"
+env "$p" "$BASH" "$here/bin/hermy" link "$tmp/ld"; t 0 "launcher: and link points the launcher at the core" test "$tmp/ld/hermy" -ef "$here/bin/hermy"
+t 1 "launcher: and no hook ran a program not on the list: $(sort -u "$tmp/unlisted" 2>/dev/null | tr '\n' ' ')" test -e "$tmp/unlisted"
+rm -r stray.txt big.bin .claude/settings.json .git/hermy/77 .worktrees/77
 # git and jj read the user's config from HOME and XDG_CONFIG_HOME: one in the
 # project, whose core.fsmonitor would leave a mark, makes snap refuse before
 # its first git call, in either guard mode, naming the variable, and trip

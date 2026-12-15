@@ -383,15 +383,16 @@ rm stray.txt
 # root to a directory outside it, and via, one outside through nl. Nor does
 # one run from a version manager's shims, one reached through a link named
 # shims to a folder of another name (lk/shims, and mid, a link to it)
-# included, or a directory with a % in its name.
-mkdir -p "$tmp/lo" "$tmp/vm/shims" "$tmp/pct%x"; for p in lo vm/shims pct%x; do cp nm/* "$tmp/$p/"; done; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"; mkdir "$tmp/lk"; ln -s "$tmp/lo" "$tmp/lk/shims"; ln -s "$tmp/lk/shims" "$tmp/mid"
-for p in "$repo/nl" "$tmp/via" "$tmp/vm/shims" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/pct%x"; do
+# included, the name in any case (cs/Shims), a directory with a % in its name,
+# or one where a tool is a link into the project (in) or through it (thru).
+mkdir -p "$tmp/lo" "$tmp/vm/shims" "$tmp/pct%x" "$tmp/cs/Shims" "$tmp/in" "$tmp/thru"; for p in lo vm/shims pct%x cs/Shims; do cp nm/* "$tmp/$p/"; done; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"; mkdir "$tmp/lk"; ln -s "$tmp/lo" "$tmp/lk/shims"; ln -s "$tmp/lk/shims" "$tmp/mid"; ln -s "$repo/nm/jq" "$tmp/in/jq"; cp nm/sed "$tmp/in/"; ln -s "$repo/nl/sed" "$tmp/thru/sed"; cp nm/jq "$tmp/thru/"
+for p in "$repo/nl" "$tmp/via" "$tmp/vm/shims" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/pct%x" "$tmp/cs/Shims" "$tmp/in" "$tmp/thru"; do
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" t 0 "hooks: guard from a subdirectory reads the payload past a jq in an entry the launcher drops too ($p)" says 'edits belong in an issue worktree' guard "$repo/README.md"
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" wire snap w; echo x > stray.txt
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" t 2 "hooks: snap and trip from a subdirectory, past a jq and a sed in an entry the launcher drops too, still trip ($p)" wire trip w; rm stray.txt
 done
 t 1 "hooks: and none ran a planted one there" test -e "$tmp/planted"
-rm -r nm nl "$tmp/lo" "$tmp/via" "$tmp/vm" "$tmp/lk" "$tmp/mid" "$tmp/pct%x"
+rm -r nm nl "$tmp/lo" "$tmp/via" "$tmp/vm" "$tmp/lk" "$tmp/mid" "$tmp/pct%x" "$tmp/cs" "$tmp/in" "$tmp/thru"
 # The fingerprint hashes a dirty file as it is: a clean filter the
 # attributes name is a program, and none runs.
 git config filter.mark.clean "echo x >> '$tmp/filtered'; cat"; echo 'filtered.txt filter=mark' > .git/info/attributes; echo x > filtered.txt
@@ -2096,24 +2097,28 @@ t 0 "doctor: through a linked bin/, the real install dir" says "^install: $(cd "
 t 0 "doctor: outside a project, the five install lines alone" test "$(HERMY_ROOT="$tmp" "$here/bin/hermy" doctor | wc -l)" -eq 5
 # The bash the hooks run: the first on PATH, its directory spelled
 # physically, past every entry that is empty, relative, in the project, a
-# version manager's shims or spelled with a %.
+# version manager's shims, spelled with a % or holding a tool linked into the
+# project.
 pbash() { local d; d=$(command -v bash) && d=$(cd -P "${d%/*}" && pwd -P) && echo "$d/bash"; }
 ptmp=$(cd -P "$tmp" && pwd -P); mkdir "$tmp/np"
 t 0 "doctor: the bash on PATH" says "^bash: $(pbash) [0-9]*\.[0-9]*\.[0-9]*\$" env HERMY_ROOT="$tmp" "$here/bin/hermy" doctor
 mkdir "$repo/nm"; printf '#!/bin/sh\necho 9.9.9\n' > "$repo/nm/bash"; chmod +x "$repo/nm/bash"
-mkdir -p "$tmp/vm/shims" "$tmp/pct%x"; cp "$repo/nm/bash" "$tmp/vm/shims/"; cp "$repo/nm/bash" "$tmp/pct%x/"
-for w in "an entry in the project:$repo:$repo/nm" "one in the root, from a subdirectory:$repo/sub:$repo/nm" "a relative entry:$repo:nm" "an empty entry:$repo/nm:" "a version manager's shims:$repo:$tmp/vm/shims" "a directory with a % in its name:$repo:$tmp/pct%x"; do
+mkdir -p "$tmp/vm/shims" "$tmp/pct%x"; cp "$repo/nm/bash" "$tmp/vm/shims/"; cp "$repo/nm/bash" "$tmp/pct%x/"; mkdir "$tmp/in" "$tmp/yet"; ln -s "$repo/nm/bash" "$tmp/in/"; ln -s "$repo/none/cat" "$tmp/yet/cat"; cp "$repo/nm/bash" "$tmp/yet/"
+for w in "an entry in the project:$repo:$repo/nm" "one in the root, from a subdirectory:$repo/sub:$repo/nm" "a relative entry:$repo:nm" "an empty entry:$repo/nm:" "a version manager's shims:$repo:$tmp/vm/shims" "a directory with a % in its name:$repo:$tmp/pct%x" "one linked into the project:$repo:$tmp/in" "one beside a tool linked to a file there not made yet:$repo:$tmp/yet"; do
   IFS=: read -r a r e <<<"$w"
   t 0 "doctor: the bash the hooks run, past $a" says "^bash: $(pbash) [0-9]*\.[0-9]*\.[0-9]*\$" sh -c 'cd "$1" && PATH="$2:$PATH" HERMY_ROOT="$1" "$3" "$4" doctor' - "$r" "$e" "$BASH" "$here/bin/hermy"
 done
 mkdir -p "$tmp/vm/shims/bin" "$tmp/fl/shims"; cp "$repo/nm/bash" "$tmp/vm/shims/bin/"; cp "$repo/nm/bash" "$tmp/fl/"
+# Nor does a tool linked elsewhere lose its folder its place: Homebrew's layout, one that reaches nothing beside it.
+mkdir -p "$tmp/hb/bin" "$tmp/hb/Cellar"; cp "$repo/nm/bash" "$tmp/hb/Cellar/"; ln -s ../Cellar/bash "$tmp/hb/bin/bash"; ln -s "$tmp/none/git" "$tmp/hb/bin/git"
+t 0 "doctor: a bash in a folder whose links stay outside the project" says "^bash: $ptmp/hb/bin/bash 9\.9\.9\$" env PATH="$tmp/hb/bin:$PATH" HERMY_ROOT="$repo" "$BASH" "$here/bin/hermy" doctor
 for w in "vm/shims/bin:vm/shims/bin" "fl/shims/..:fl"; do t 0 "doctor: a bash in a folder that is not itself the shims on its path (${w%%:*})" says "^bash: $ptmp/${w#*:}/bash 9\.9\.9\$" env PATH="$tmp/${w%%:*}:$PATH" HERMY_ROOT="$tmp/np" "$BASH" "$here/bin/hermy" doctor; done
 rm -r "$tmp/vm/shims/bin" "$tmp/fl"
 mkdir -p "$repo/sub/.git/objects" "$repo/sub/.git/refs"; echo junk > "$repo/sub/.git/HEAD"
 t 0 "doctor: the bash the hooks run, past one in the root, from a subdirectory whose .git is no repository" says "^bash: $(pbash) [0-9]*\.[0-9]*\.[0-9]*\$" sh -c 'cd "$1" && PATH="$2:$PATH" HERMY_ROOT="$1" "$3" "$4" doctor' - "$repo/sub" "$repo/nm" "$BASH" "$here/bin/hermy"
-rm -r "$repo/sub/.git" "$repo/nm"
+rm -r "$repo/sub/.git" "$repo/nm" "$tmp/in" "$tmp/yet" "$tmp/hb"
 mkdir "$tmp/nobash"; for x in sed head uname tr git readlink; do p=$(command -v "$x") && ln -s "$p" "$tmp/nobash/$x"; done
-t 0 "doctor: no bash on PATH" says "^bash: missing; a version manager's shims folder is skipped, since a file in the project picks the program it runs\$" env PATH="$tmp/vm/shims:$tmp/nobash" HERMY_ROOT="$tmp" "$BASH" "$here/bin/hermy" doctor
+t 0 "doctor: no bash on PATH" says "^bash: missing; a version manager's shims folder is skipped, since a file in the project picks the program it runs, and so is a folder where a program the hooks run is a link into the project\$" env PATH="$tmp/vm/shims:$tmp/nobash" HERMY_ROOT="$tmp" "$BASH" "$here/bin/hermy" doctor
 t 0 "doctor: and exits 0 for it" env PATH="$tmp/nobash" HERMY_ROOT="$tmp" "$BASH" "$here/bin/hermy" doctor
 mkdir "$tmp/c"$'\n'"b"; ln -s "$BASH" "$tmp/c"$'\n'"b/bash"
 t 0 "doctor: a bash whose path holds a line break, on one line" says "^bash: $ptmp/cb/bash [0-9]*\.[0-9]*\.[0-9]*\$" env PATH="$tmp/c"$'\n'"b:$PATH" HERMY_ROOT="$tmp/np" "$BASH" "$here/bin/hermy" doctor
