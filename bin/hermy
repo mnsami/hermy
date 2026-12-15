@@ -150,7 +150,7 @@ unpath() {
     e=$rp
     for q in awk bash cat cksum cmp comm cp cut find git grep head jj jq ln mkdir mktemp mv ps readlink rm rmdir sed sleep sort stat tr wc xargs; do
       [ -L "$e/$q" ] || continue
-      follow "$e/$q" toshims || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
+      follow "$e/$q" inproj || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
     done
     n=$n${n:+:}$e
   done
@@ -757,14 +757,14 @@ if [ "${1-}" = guard ]; then
   # (LC_ALL, LC_CTYPE or LANG, which an env can set) a path ending in a lead
   # byte takes the x put after it below as a trail byte, and ${f%x} keeps it.
   export LC_ALL=C
-  # Seconds the walk below (phys) may take, from this file's start, well inside
-  # the hook's 10 s timeout, past which a Claude Code before 2.1.295 lets the
-  # edit through. The whole guard, an edit naming several paths included, has
-  # 8 s (HERMY_GUARD_BUDGET,
-  # a whole number, lowers it: the self-test's, and what an edit naming
-  # several paths hands each path's run, the seconds left), and the walk no
-  # more than that.
-  budget=5 gdl=8
+  # The second (SECONDS, from this file's start) the walk below (phys) ends by:
+  # 5 from here, whatever finding the root took, well inside the hook's 10 s
+  # timeout, past which a Claude Code before 2.1.295 lets the edit through.
+  # The whole guard, an edit naming several paths included, ends by the 8th
+  # (HERMY_GUARD_BUDGET, a whole number, lowers it: the self-test's, and what
+  # an edit naming several paths hands each path's run, the seconds left),
+  # and the walk no later than that.
+  budget=$((SECONDS + 5)) gdl=8
   case "${HERMY_GUARD_BUDGET-}" in ''|*[!0-9]*) ;; *) [ "${#HERMY_GUARD_BUDGET}" -gt 4 ] || [ "$((10#$HERMY_GUARD_BUDGET))" -ge "$gdl" ] || gdl=$((10#$HERMY_GUARD_BUDGET)) ;; esac
   [ "$gdl" -ge "$budget" ] || budget=$gdl
   # No config: inert, unless a started issue's leftovers say it was removed

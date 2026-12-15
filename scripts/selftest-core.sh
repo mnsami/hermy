@@ -1106,8 +1106,10 @@ HERMY_GUARD_BUDGET=0 t 2 "guard: an edit naming several paths past its deadline 
 HERMY_GUARD_BUDGET=0 t 0 "guard: that refusal names the deadline" says "too many paths to check in time, 0 of them checked when its 0 s deadline passed" guardp "$two"
 # The time before the first path, finding the root and walking PATH, counts:
 # a git that takes 2 s leaves nothing of a 2 s deadline.
-mkdir "$tmp/slowg"; printf '#!/bin/sh\nsleep 2\nexec "%s" "$@"\n' "$(command -v git)" > "$tmp/slowg/git"; chmod +x "$tmp/slowg/git"
+mkdir "$tmp/slowg"; printf '#!/bin/sh\nsleep "${SLOWG:-2}"\nexec "%s" "$@"\n' "$(command -v git)" > "$tmp/slowg/git"; chmod +x "$tmp/slowg/git"
 PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: the time finding the root takes counts against that deadline" says "too many paths to check in time, 0 of them checked when its 2 s deadline passed" guardp "$two"
+# The walk of one path keeps its own 5 s after a git that took them all.
+PATH="$tmp/slowg:$PATH" SLOWG=5 t 0 "guard: an edit of one path passes after a git that takes 5 s" guard "$repo/.worktrees/1/a.txt"
 # Each path's run searches the PATH the first one left, also where that bash
 # was started with none, whose own PATH is not exported: both find this jq.
 mkdir "$tmp/ownjq"; printf '#!/bin/sh\ncase "$*" in *.session*) echo x >> "%s/own" ;; esac\nexec "%s" "$@"\n' "$tmp" "$(command -v jq)" > "$tmp/ownjq/jq"; chmod +x "$tmp/ownjq/jq"
@@ -2119,8 +2121,8 @@ for w in "an entry in the project:$repo:$repo/nm" "one in the root, from a subdi
   t 0 "doctor: the bash the hooks run, past $a" says "^bash: $(pbash) [0-9]*\.[0-9]*\.[0-9]*\$" sh -c 'cd "$1" && PATH="$2:$PATH" HERMY_ROOT="$1" "$3" "$4" doctor' - "$r" "$e" "$BASH" "$here/bin/hermy"
 done
 mkdir -p "$tmp/vm/shims/bin" "$tmp/fl/shims"; cp "$repo/nm/bash" "$tmp/vm/shims/bin/"; cp "$repo/nm/bash" "$tmp/fl/"
-# Nor does a tool linked elsewhere lose its folder its place: Homebrew's layout, one that reaches nothing beside it.
-mkdir -p "$tmp/hb/bin" "$tmp/hb/Cellar"; cp "$repo/nm/bash" "$tmp/hb/Cellar/"; ln -s ../Cellar/bash "$tmp/hb/bin/bash"; ln -s "$tmp/none/git" "$tmp/hb/bin/git"
+# Nor does a tool linked elsewhere lose its folder its place: Homebrew's layout, two that reach nothing beside it, one at the name shims.
+mkdir -p "$tmp/hb/bin" "$tmp/hb/Cellar"; cp "$repo/nm/bash" "$tmp/hb/Cellar/"; ln -s ../Cellar/bash "$tmp/hb/bin/bash"; ln -s "$tmp/none/git" "$tmp/hb/bin/git"; ln -s ../shims "$tmp/hb/bin/awk"
 t 0 "doctor: a bash in a folder whose links stay outside the project" says "^bash: $ptmp/hb/bin/bash 9\.9\.9\$" env PATH="$tmp/hb/bin:$PATH" HERMY_ROOT="$repo" "$BASH" "$here/bin/hermy" doctor
 for w in "vm/shims/bin:vm/shims/bin" "fl/shims/..:fl"; do t 0 "doctor: a bash in a folder that is not itself the shims on its path (${w%%:*})" says "^bash: $ptmp/${w#*:}/bash 9\.9\.9\$" env PATH="$tmp/${w%%:*}:$PATH" HERMY_ROOT="$tmp/np" "$BASH" "$here/bin/hermy" doctor; done
 rm -r "$tmp/vm/shims/bin" "$tmp/fl"
