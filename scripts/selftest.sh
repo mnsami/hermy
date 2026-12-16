@@ -1592,13 +1592,14 @@ cp -R "$tmp/first" "$tmp/vm/shims/bin"; mkdir "$tmp/first/shims"
 # an entry spelled so, lo's, goes the same way), to such a link (by)
 # or to a file there not made yet (yet), or is one the walk cannot follow that
 # runs all the same (odd): one that cannot be read, which macOS follows, else
-# one past PATH_MAX, spelled physically; each holds a planted jq too.
+# one past PATH_MAX, spelled physically, and named cksum, not git, which doctor
+# runs from this PATH to find the root; each holds a planted jq too.
 mkdir "$tmp/cs" "$tmp/ci"; cp -R "$tmp/stand" "$tmp/cs/Shims"; ln -s "$tmp/stand" "$tmp/ci/SHIMS"
 for x in in thru dot by yet odd; do mkdir "$tmp/$x"; cp nm/jq "$tmp/$x/jq"; done
-ln -s "$repo/nm/bash" "$tmp/in/bash"; ln -s "$repo/nl/git" "$tmp/thru/git"; ln -sf "$repo/../lo/jq" "$tmp/dot/jq"; ln -s "$tmp/in/bash" "$tmp/by/bash"; ln -s "$repo/none/cat" "$tmp/yet/cat"; cp nm/git "$tmp/odd/real"; ln -s real "$tmp/odd/git"
-chmod -h 000 "$tmp/odd/git" 2>/dev/null; if readlink "$tmp/odd/git" >/dev/null; then
+ln -s "$repo/nm/bash" "$tmp/in/bash"; ln -s "$repo/nl/git" "$tmp/thru/git"; ln -sf "$repo/../lo/jq" "$tmp/dot/jq"; ln -s "$tmp/in/bash" "$tmp/by/bash"; ln -s "$repo/none/cat" "$tmp/yet/cat"; cp nm/git "$tmp/odd/real"; ln -s real "$tmp/odd/cksum"
+chmod -h 000 "$tmp/odd/cksum" 2>/dev/null; if readlink "$tmp/odd/cksum" >/dev/null; then
   s=$(printf %0200d 0) d=$tmp/odd l=""; s=$s/$s; for x in 1 2 3 4 5 6 7 8 9 10 11; do mkdir -p "$d/$s"; ln -s "$s" "$d/a"; d=$d/a l=${l}a/; done
-  cp nm/git "$d/git"; ln -sf "${l}git" "$tmp/odd/git"
+  cp nm/git "$d/cksum"; ln -sf "${l}cksum" "$tmp/odd/cksum"
 fi
 # A tool linked to a file named shims, outside the project, is kept (sf).
 mkdir "$tmp/sf"; printf '#!/bin/sh\nexec "%s" "$@"\n' "$(command -v jq)" > "$tmp/sf/shims"; chmod +x "$tmp/sf/shims"; ln -s shims "$tmp/sf/jq"
