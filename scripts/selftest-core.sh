@@ -403,15 +403,17 @@ tripped 2 "fingerprint: and changed, trips" 'echo y > filtered.txt'
 t 1 "fingerprint: and no clean filter ran" test -e "$tmp/filtered"
 rm .git/info/attributes filtered.txt; git config --unset filter.mark.clean
 # git status runs one on a tracked file whose stat changed: a git-lfs on PATH
-# that is a link into the project is skipped, and the next one there runs.
+# that is a link into the project is skipped, and the next one there runs. The
+# driver is not named lfs: git lfs install --system gives that one a process,
+# which git runs in place of clean and these stand-ins do not speak.
 mkdir nm "$tmp/lfs" "$tmp/lfs2"; printf '#!/bin/sh\necho x >> "%s/filtered"\nexec cat\n' "$tmp" > nm/git-lfs; sed 's/filtered/next/' nm/git-lfs > "$tmp/lfs2/git-lfs"; chmod +x nm/git-lfs "$tmp/lfs2/git-lfs"; ln -s "$repo/nm/git-lfs" "$tmp/lfs/git-lfs"
-git config filter.lfs.clean 'git-lfs clean -- %f'; echo 'README.md filter=lfs' > .git/info/attributes; touch README.md
+git config filter.big.clean 'git-lfs clean -- %f'; echo 'README.md filter=big' > .git/info/attributes; touch README.md
 for v in snap trip; do
   PATH="$tmp/lfs:$tmp/lfs2:$PATH" t 0 "fingerprint: $v passes with a tracked file under git-lfs touched" wire "$v" w
   t 1 "fingerprint: and $v ran no git-lfs linked into the project" test -e "$tmp/filtered"
   t 0 "fingerprint: but the next one on PATH" rm "$tmp/next"
 done
-rm -r nm "$tmp/lfs" "$tmp/lfs2" .git/info/attributes; git config --unset filter.lfs.clean
+rm -r nm "$tmp/lfs" "$tmp/lfs2" .git/info/attributes; git config --unset filter.big.clean
 # git status writes the index for a tracked file whose stat changed, which
 # fires post-index-change from core.hooksPath: a directory in the project
 # here (husky's .husky/_, a .githooks). The fingerprint writes no index and
