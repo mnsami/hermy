@@ -385,15 +385,16 @@ rm stray.txt
 # one run from a version manager's shims, one reached through a link named
 # shims to a folder of another name (lk/shims, and mid, a link to it)
 # included, the name in any case (cs/Shims), a directory with a % in its name,
-# or one where a tool is a link into the project (in) or through it (thru).
-mkdir -p "$tmp/lo" "$tmp/vm/shims" "$tmp/pct%x" "$tmp/cs/Shims" "$tmp/in" "$tmp/thru"; for p in lo vm/shims pct%x cs/Shims; do cp nm/* "$tmp/$p/"; done; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"; mkdir "$tmp/lk"; ln -s "$tmp/lo" "$tmp/lk/shims"; ln -s "$tmp/lk/shims" "$tmp/mid"; ln -s "$repo/nm/jq" "$tmp/in/jq"; cp nm/sed "$tmp/in/"; ln -s "$repo/nl/sed" "$tmp/thru/sed"; cp nm/jq "$tmp/thru/"
-for p in "$repo/nl" "$tmp/via" "$tmp/vm/shims" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/pct%x" "$tmp/cs/Shims" "$tmp/in" "$tmp/thru"; do
+# or one where a tool is a link into the project (in), through it (thru) or
+# into it and straight out by .. (dot), as an entry spelled so is.
+mkdir -p "$tmp/lo" "$tmp/vm/shims" "$tmp/pct%x" "$tmp/cs/Shims" "$tmp/in" "$tmp/thru"; for p in lo vm/shims pct%x cs/Shims; do cp nm/* "$tmp/$p/"; done; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"; mkdir "$tmp/lk"; ln -s "$tmp/lo" "$tmp/lk/shims"; ln -s "$tmp/lk/shims" "$tmp/mid"; ln -s "$repo/nm/jq" "$tmp/in/jq"; cp nm/sed "$tmp/in/"; ln -s "$repo/nl/sed" "$tmp/thru/sed"; cp nm/jq "$tmp/thru/"; mkdir "$tmp/dot"; ln -s "$repo/../lo/jq" "$tmp/dot/jq"; cp nm/sed "$tmp/dot/"
+for p in "$repo/nl" "$tmp/via" "$tmp/vm/shims" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/pct%x" "$tmp/cs/Shims" "$tmp/in" "$tmp/thru" "$tmp/dot" "$repo/../lo"; do
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" t 0 "hooks: guard from a subdirectory reads the payload past a jq in an entry the launcher drops too ($p)" says 'edits belong in an issue worktree' guard "$repo/README.md"
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" wire snap w; echo x > stray.txt
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" t 2 "hooks: snap and trip from a subdirectory, past a jq and a sed in an entry the launcher drops too, still trip ($p)" wire trip w; rm stray.txt
 done
 t 1 "hooks: and none ran a planted one there" test -e "$tmp/planted"
-rm -r nm nl "$tmp/lo" "$tmp/via" "$tmp/vm" "$tmp/lk" "$tmp/mid" "$tmp/pct%x" "$tmp/cs" "$tmp/in" "$tmp/thru"
+rm -r nm nl "$tmp/lo" "$tmp/via" "$tmp/vm" "$tmp/lk" "$tmp/mid" "$tmp/pct%x" "$tmp/cs" "$tmp/in" "$tmp/thru" "$tmp/dot"
 # The fingerprint hashes a dirty file as it is: a clean filter the
 # attributes name is a program, and none runs.
 git config filter.mark.clean "echo x >> '$tmp/filtered'; cat"; echo 'filtered.txt filter=mark' > .git/info/attributes; echo x > filtered.txt
@@ -1121,10 +1122,13 @@ PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: the time finding the ro
 # The walk of one path keeps its own 5 s after a git that took them all.
 PATH="$tmp/slowg:$PATH" SLOWG=5 t 0 "guard: an edit of one path passes after a git that takes 5 s" guard "$repo/.worktrees/1/a.txt"
 # A walk refused for its time names the limit it met: its own 5 s, after a git
-# that took 3, or the guard's deadline. The link slow takes 6 s to read.
+# that took 2, or what was left of the guard's 8. The link slow takes 6 s to
+# read. A git of 3 s would leave the walk's 5 no slack before the 8th second,
+# SECONDS counting whole ones, so several copies at once would meet that first.
 printf '#!/bin/sh\ncase "$*" in */slow) sleep 6 ;; esac\nexec "%s" "$@"\n' "$(command -v readlink)" > "$tmp/slowg/readlink"; chmod +x "$tmp/slowg/readlink"; ln -s a.txt .worktrees/1/slow
-PATH="$tmp/slowg:$PATH" SLOWG=3 t 0 "guard: an edit it took too long to follow names the walk's 5 s, after a git that takes 3 s" says 'could not follow .* or more than 5 seconds)' guard "$repo/.worktrees/1/slow"
-PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: and the guard's deadline, once that is what cut it short" says "could not follow .* or past the guard's 2 s deadline)" guard "$repo/.worktrees/1/a.txt"
+PATH="$tmp/slowg:$PATH" t 0 "guard: an edit it took too long to follow names the walk's 5 s, after a git that takes 2 s" says 'could not follow .* or more than 5 seconds)' guard "$repo/.worktrees/1/slow"
+PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: and the guard's deadline, once that is what cut it short" says "could not follow .* or past what was left of the guard's 8 seconds)" guard "$repo/.worktrees/1/a.txt"
+PATH="$tmp/slowg:$PATH" t 0 "guard: which an edit naming two paths gives as 8 seconds too, not the fewer its path's run was handed" says "could not follow .* or past what was left of the guard's 8 seconds)" guardp "[\"$repo/.worktrees/1/slow\",\"$repo/.worktrees/1/a.txt\"]"
 rm .worktrees/1/slow
 # Each path's run searches the PATH the first one left, also where that bash
 # was started with none, whose own PATH is not exported: both find this jq.
@@ -1580,6 +1584,11 @@ t 0 "link: points <dir>/hermy at the hermy it ran, by its real path" test "$(rea
 ino=$(ls -i "$tmp/data/hermy"); "$tmp/v1/hermy" link "$tmp/data"
 t 0 "link: pointing there already, it makes no new link" test "$(ls -i "$tmp/data/hermy")" = "$ino"
 t 0 "link: into a directory that is not there, nothing and exit 0" quiet "$tmp/v1/hermy" link "$tmp/nodata"
+# A path into the project and straight out by .. is taken for the hermy git
+# runs, though the hooks skip a PATH entry spelled so.
+HERMY_EXEC="$repo/../data/hermy" t 0 "githook: start takes a HERMY_EXEC spelled through the project's .." "$tmp/v1/hermy" start 1 feat/1-thing
+t 0 "githook: and writes it" grep -qxF "c='$repo/../data/hermy'" "$hooks/pre-commit"
+t 0 "doctor: the git hooks are ok with it" says '^hooks: ok$' "$tmp/v1/hermy" doctor
 HERMY_EXEC="$tmp/data/hermy" "$tmp/v1/hermy" start 1 feat/1-thing >/dev/null 2>&1
 t 0 "githook: start writes HERMY_EXEC's path, not its own" grep -qxF "c='$tmp/data/hermy'" "$hooks/pre-commit"
 sums=$(cksum "$hooks"/*; git config --local --list)

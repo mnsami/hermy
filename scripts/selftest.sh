@@ -1588,13 +1588,14 @@ cp "$tmp/vm/shims/jj" "$tmp/vj/shims/"; cp -R "$tmp/vm/shims" "$tmp/stand"; ln -
 cp -R "$tmp/first" "$tmp/vm/shims/bin"; mkdir "$tmp/first/shims"
 # The name is read in any case: cs/Shims holds them too, and ci/SHIMS is a
 # link to a copy of them. Nor does a directory count where one tool is a link
-# into the project (in), through it and out again (thru), to such a link (by)
+# into the project (in), through it and out again (thru), by .. alone too (dot;
+# an entry spelled so, lo's, goes the same way), to such a link (by)
 # or to a file there not made yet (yet), or is one the walk cannot follow that
 # runs all the same (odd): one that cannot be read, which macOS follows, else
 # one past PATH_MAX, spelled physically; each holds a planted jq too.
 mkdir "$tmp/cs" "$tmp/ci"; cp -R "$tmp/stand" "$tmp/cs/Shims"; ln -s "$tmp/stand" "$tmp/ci/SHIMS"
-for x in in thru by yet odd; do mkdir "$tmp/$x"; cp nm/jq "$tmp/$x/jq"; done
-ln -s "$repo/nm/bash" "$tmp/in/bash"; ln -s "$repo/nl/git" "$tmp/thru/git"; ln -s "$tmp/in/bash" "$tmp/by/bash"; ln -s "$repo/none/cat" "$tmp/yet/cat"; cp nm/git "$tmp/odd/real"; ln -s real "$tmp/odd/git"
+for x in in thru dot by yet odd; do mkdir "$tmp/$x"; cp nm/jq "$tmp/$x/jq"; done
+ln -s "$repo/nm/bash" "$tmp/in/bash"; ln -s "$repo/nl/git" "$tmp/thru/git"; ln -sf "$repo/../lo/jq" "$tmp/dot/jq"; ln -s "$tmp/in/bash" "$tmp/by/bash"; ln -s "$repo/none/cat" "$tmp/yet/cat"; cp nm/git "$tmp/odd/real"; ln -s real "$tmp/odd/git"
 chmod -h 000 "$tmp/odd/git" 2>/dev/null; if readlink "$tmp/odd/git" >/dev/null; then
   s=$(printf %0200d 0) d=$tmp/odd l=""; s=$s/$s; for x in 1 2 3 4 5 6 7 8 9 10 11; do mkdir -p "$d/$s"; ln -s "$s" "$d/a"; d=$d/a l=${l}a/; done
   cp nm/git "$d/git"; ln -sf "${l}git" "$tmp/odd/git"
@@ -1635,7 +1636,7 @@ for sh in /bin/sh /bin/dash; do
   rm -f "$tmp/planted"
   for p in "$tmp/vm/shims/bin" "$tmp/first/shims/.."; do t 0 "launcher: under $sh, runs the first bash in a folder that is not itself the shims on its path (${p//"$tmp/"})" says '^first ran' under "$sh" guard "$agent" "PATH=$p:$PATH"; done
   t 0 "launcher: under $sh, runs the first bash in a folder whose links stay outside the project" says "^first ran, PATH=$(cd "$tmp/hb/bin" && pwd -P):" under "$sh" guard "$agent" "PATH=$tmp/hb/bin:$PATH"
-  for p in "$tmp/vm/shims" "$tmp/sysbash:$tmp/vm/shims" "$tmp/vl" "$tmp/lk/shims/" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/cs/Shims" "$tmp/ci/SHIMS" "$tmp/ci/SHIMS/." "$tmp/in" "$tmp/thru" "$tmp/by" "$tmp/yet" "$tmp/odd"; do
+  for p in "$tmp/vm/shims" "$tmp/sysbash:$tmp/vm/shims" "$tmp/vl" "$tmp/lk/shims/" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/cs/Shims" "$tmp/ci/SHIMS" "$tmp/ci/SHIMS/." "$tmp/in" "$tmp/thru" "$tmp/dot" "$repo/../lo" "$tmp/by" "$tmp/yet" "$tmp/odd"; do
     w="a version manager's stand-ins or a tool linked into the project (${p//"$tmp/"})"
     t 0 "launcher: under $sh, guard lets the agent dir through past $w" under "$sh" guard "$agent" "PATH=$p:$PATH"
     t 2 "launcher: under $sh, guard blocks the main checkout past $w" under "$sh" guard "$main" "PATH=$p:$PATH"
@@ -1657,6 +1658,7 @@ done
 # The core alone (unpath), as doctor reports it, finds the jq the launcher does.
 t 0 "launcher: doctor finds a jq that is a link to a file named shims outside the project too" says '^jq: ok' env HERMY_ROOT="$repo" PATH="$tmp/sf:$tmp/nojq" "$BASH" "$here/bin/hermy" doctor
 t 0 "launcher: and not one beside a link the walk cannot follow that runs" says '^jq: missing' env HERMY_ROOT="$repo" PATH="$tmp/odd:$tmp/nojq" "$BASH" "$here/bin/hermy" doctor
+for p in "$tmp/dot" "$repo/../sf"; do t 0 "launcher: nor one where the way there steps into the project and out again by .. (${p#"$tmp/"})" says '^jq: missing' env HERMY_ROOT="$repo" PATH="$p:$tmp/nojq" "$BASH" "$here/bin/hermy" doctor; done
 # A HEAD padded with 32 MB of spaces and no newline, which git still takes
 # (it reads 255 bytes to take the repository and trims the rest), stalls no
 # hook: the launcher reads 255 bytes of it, under either sh, and unpath 1024
@@ -1692,7 +1694,7 @@ for d in badint badbin; do
   t 2 "launcher: under /bin/dash, snap refuses when the bash it picks cannot run ($d)" under /bin/dash snap "$(payload true)" PATH="$tmp/$d:$PATH"
   t 0 "launcher: under /bin/dash, and says so ($d)" says 'cannot run, so the hermy guard hook' under /bin/dash guard "$agent" PATH="$tmp/$d:$PATH"
 done
-rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/mid" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct" "$tmp/cs" "$tmp/ci" "$tmp/in" "$tmp/thru" "$tmp/by" "$tmp/yet" "$tmp/odd" "$tmp/sf" "$tmp/hb"
+rm -r nm nl sub bash git sed jq head tr readlink .tool-versions "$tmp/vj" "$tmp/vl" "$tmp/lk" "$tmp/mid" "$tmp/stand" "$tmp/jjstub" "$tmp/lo" "$tmp/via" "$tmp/nobash" "$tmp/badint" "$tmp/badbin" "$tmp/dirb" "$tmp/first" "$tmp/wrap" "$tmp/tool" "$tmp/shim" "$pct" "$tmp/cs" "$tmp/ci" "$tmp/in" "$tmp/thru" "$tmp/dot" "$tmp/by" "$tmp/yet" "$tmp/odd" "$tmp/sf" "$tmp/hb"
 # Every program a hook runs is on the one list the launcher and the core check
 # for a link into the project: named links the listed ones, the system's own
 # first (a wrapper runs others), and unnamed, after it, holds a stand-in for

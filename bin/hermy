@@ -81,7 +81,9 @@ rdl() { local t; t=$(readlink -n "$1" 2>/dev/null && printf x) || { t=$(readlink
 # time, each link read from its own directory, so a link on the way to a
 # directory counts as one on the way to the file (cd -P would pass it
 # unseen). $2, a test, runs on the physical directory each component sits in
-# and, passing, stops the walk with 2; past 40 links, at a step that is no
+# and, passing, stops the walk with 2; at a . or .. only with $3 set (unpath's
+# walks, as the launcher's), so without it a directory stepped into and
+# straight out again goes untested. Past 40 links, at a step that is no
 # directory (a trailing / after a file included) or an empty link, 1.
 follow() {
   local p=$1 d c t i=0
@@ -89,8 +91,8 @@ follow() {
   while [ -n "$p" ]; do
     [ -d "${d:-/}" ] || return 1
     c=${p%%/*}; case "$p" in */*) p=${p#*/}; p=${p:-.} ;; *) p="" ;; esac
+    case "${3-}$c" in ''|.|..) ;; *) [ -z "${2-}" ] || ! "$2" "${d:-/}" || return 2 ;; esac
     case "$c" in ''|.) continue ;; ..) d=${d%/*}; continue ;; esac
-    [ -z "${2-}" ] || ! "$2" "${d:-/}" || return 2
     if [ -L "$d/$c" ]; then
       [ "$i" -lt 40 ] || return 1
       i=$((i + 1)); t=$(rdl "$d/$c") || return 1; t=${t%x}
@@ -146,12 +148,12 @@ unpath() {
   ins=("$r" "$t" "$w")
   while [ -n "$s" ]; do
     e=${s%%:*} s=${s#*:}
-    case "$e" in /*) follow "$e" toshims && [ -d "$rp" ] && ! inproj "$rp" || continue ;; *) continue ;; esac
+    case "$e" in /*) follow "$e" toshims all && [ -d "$rp" ] && ! inproj "$rp" || continue ;; *) continue ;; esac
     case "$rp" in *:*|*%*|*/[Ss][Hh][Ii][Mm][Ss]) continue ;; esac
     e=$rp
     for q in awk bash cat cksum cmp comm cp cut find git git-lfs grep head jj jq ln mkdir mktemp mv ps readlink rm rmdir sed sleep sort stat tr wc xargs; do
       [ -L "$e/$q" ] || continue
-      follow "$e/$q" inproj || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
+      follow "$e/$q" inproj all || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
     done
     n=$n${n:+:}$e
   done
@@ -767,7 +769,7 @@ if [ "${1-}" = guard ]; then
   # and the walk no later than that.
   budget=$((SECONDS + 5)) gdl=8 lim="more than 5 seconds"
   case "${HERMY_GUARD_BUDGET-}" in ''|*[!0-9]*) ;; *) [ "${#HERMY_GUARD_BUDGET}" -gt 4 ] || [ "$((10#$HERMY_GUARD_BUDGET))" -ge "$gdl" ] || gdl=$((10#$HERMY_GUARD_BUDGET)) ;; esac
-  [ "$gdl" -ge "$budget" ] || { budget=$gdl; lim="past the guard's $gdl s deadline"; }
+  [ "$gdl" -ge "$budget" ] || { budget=$gdl; lim="past what was left of the guard's 8 seconds"; }
   # No config: inert, unless a started issue's leftovers say it was removed
   # (left): then every edit is refused but a Write of a config (below).
   tamp=""; [ -f "$conf" ] || { left || exit 0; tamp=1; }
