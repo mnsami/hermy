@@ -377,21 +377,24 @@ mkdir nm; for x in sed jq; do printf '#!/bin/sh\necho %s >> "%s/planted"\nexit 0
 PATH="$repo/nm:$PATH" HERMY_ROOT="$repo/sub" t 0 "hooks: guard from a subdirectory reads the payload past a jq in the root" says 'edits belong in an issue worktree' guard "$repo/README.md"
 PATH="$repo/nm:$PATH" HERMY_ROOT="$repo/sub" wire snap w; echo x > stray.txt
 PATH="$repo/nm:$PATH" HERMY_ROOT="$repo/sub" t 2 "hooks: snap and trip from a subdirectory, past a jq and a sed in the root, still trip" wire trip w
+PATH="$repo/nm:$PATH" HERMY_ROOT="$repo/sub" t 0 "hooks: nor does guard's run for each path of an edit naming two" says 'edits belong in an issue worktree' run guard <<<"{\"paths\":[\"$repo/README.md\",\"$repo/sub/x\"]}"
 t 1 "hooks: and none ran a planted one" test -e "$tmp/planted"
 rm stray.txt
 # A link on the way counts, not only where the entry lands: nl, a link in the
 # root to a directory outside it, and via, one outside through nl. Nor does
 # one run from a version manager's shims, one reached through a link named
 # shims to a folder of another name (lk/shims, and mid, a link to it)
-# included, or a directory with a % in its name.
-mkdir -p "$tmp/lo" "$tmp/vm/shims" "$tmp/pct%x"; for p in lo vm/shims pct%x; do cp nm/* "$tmp/$p/"; done; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"; mkdir "$tmp/lk"; ln -s "$tmp/lo" "$tmp/lk/shims"; ln -s "$tmp/lk/shims" "$tmp/mid"
-for p in "$repo/nl" "$tmp/via" "$tmp/vm/shims" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/pct%x"; do
+# included, the name in any case (cs/Shims), a directory with a % in its name,
+# or one where a tool is a link into the project (in), through it (thru) or
+# into it and straight out by .. (dot), as an entry spelled so is.
+mkdir -p "$tmp/lo" "$tmp/vm/shims" "$tmp/pct%x" "$tmp/cs/Shims" "$tmp/in" "$tmp/thru"; for p in lo vm/shims pct%x cs/Shims; do cp nm/* "$tmp/$p/"; done; ln -s "$tmp/lo" nl; ln -s "$repo/nl" "$tmp/via"; mkdir "$tmp/lk"; ln -s "$tmp/lo" "$tmp/lk/shims"; ln -s "$tmp/lk/shims" "$tmp/mid"; ln -s "$repo/nm/jq" "$tmp/in/jq"; cp nm/sed "$tmp/in/"; ln -s "$repo/nl/sed" "$tmp/thru/sed"; cp nm/jq "$tmp/thru/"; mkdir "$tmp/dot"; ln -s "$repo/../lo/jq" "$tmp/dot/jq"; cp nm/sed "$tmp/dot/"
+for p in "$repo/nl" "$tmp/via" "$tmp/vm/shims" "$tmp/mid" "$tmp/lk/shims//" "$tmp/lk/shims/." "$tmp/pct%x" "$tmp/cs/Shims" "$tmp/in" "$tmp/thru" "$tmp/dot" "$repo/../lo"; do
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" t 0 "hooks: guard from a subdirectory reads the payload past a jq in an entry the launcher drops too ($p)" says 'edits belong in an issue worktree' guard "$repo/README.md"
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" wire snap w; echo x > stray.txt
   PATH="$p:$PATH" HERMY_ROOT="$repo/sub" t 2 "hooks: snap and trip from a subdirectory, past a jq and a sed in an entry the launcher drops too, still trip ($p)" wire trip w; rm stray.txt
 done
 t 1 "hooks: and none ran a planted one there" test -e "$tmp/planted"
-rm -r nm nl "$tmp/lo" "$tmp/via" "$tmp/vm" "$tmp/lk" "$tmp/mid" "$tmp/pct%x"
+rm -r nm nl "$tmp/lo" "$tmp/via" "$tmp/vm" "$tmp/lk" "$tmp/mid" "$tmp/pct%x" "$tmp/cs" "$tmp/in" "$tmp/thru" "$tmp/dot"
 # The fingerprint hashes a dirty file as it is: a clean filter the
 # attributes name is a program, and none runs.
 git config filter.mark.clean "echo x >> '$tmp/filtered'; cat"; echo 'filtered.txt filter=mark' > .git/info/attributes; echo x > filtered.txt
@@ -399,6 +402,18 @@ tripped 0 "fingerprint: a dirty file under a clean filter, unchanged, is quiet" 
 tripped 2 "fingerprint: and changed, trips" 'echo y > filtered.txt'
 t 1 "fingerprint: and no clean filter ran" test -e "$tmp/filtered"
 rm .git/info/attributes filtered.txt; git config --unset filter.mark.clean
+# git status runs one on a tracked file whose stat changed: a git-lfs on PATH
+# that is a link into the project is skipped, and the next one there runs. The
+# driver is not named lfs: git lfs install --system gives that one a process,
+# which git runs in place of clean and these stand-ins do not speak.
+mkdir nm "$tmp/lfs" "$tmp/lfs2"; printf '#!/bin/sh\necho x >> "%s/filtered"\nexec cat\n' "$tmp" > nm/git-lfs; sed 's/filtered/next/' nm/git-lfs > "$tmp/lfs2/git-lfs"; chmod +x nm/git-lfs "$tmp/lfs2/git-lfs"; ln -s "$repo/nm/git-lfs" "$tmp/lfs/git-lfs"
+git config filter.big.clean 'git-lfs clean -- %f'; echo 'README.md filter=big' > .git/info/attributes; touch README.md
+for v in snap trip; do
+  PATH="$tmp/lfs:$tmp/lfs2:$PATH" t 0 "fingerprint: $v passes with a tracked file under git-lfs touched" wire "$v" w
+  t 1 "fingerprint: and $v ran no git-lfs linked into the project" test -e "$tmp/filtered"
+  t 0 "fingerprint: but the next one on PATH" rm "$tmp/next"
+done
+rm -r nm "$tmp/lfs" "$tmp/lfs2" .git/info/attributes; git config --unset filter.big.clean
 # git status writes the index for a tracked file whose stat changed, which
 # fires post-index-change from core.hooksPath: a directory in the project
 # here (husky's .husky/_, a .githooks). The fingerprint writes no index and
@@ -1102,6 +1117,26 @@ t 0 "guard: that refusal names the cap" eval 'guardp "$many" 2>&1 | grep -q "too
 two="[\"$repo/.worktrees/1/a.txt\",\"$repo/.worktrees/1/b.txt\"]"
 HERMY_GUARD_BUDGET=0 t 2 "guard: an edit naming several paths past its deadline is refused" guardp "$two"
 HERMY_GUARD_BUDGET=0 t 0 "guard: that refusal names the deadline" says "too many paths to check in time, 0 of them checked when its 0 s deadline passed" guardp "$two"
+# The time before the first path, finding the root and walking PATH, counts:
+# a git that takes 2 s leaves nothing of a 2 s deadline.
+mkdir "$tmp/slowg"; printf '#!/bin/sh\nsleep "${SLOWG:-2}"\nexec "%s" "$@"\n' "$(command -v git)" > "$tmp/slowg/git"; chmod +x "$tmp/slowg/git"
+PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: the time finding the root takes counts against that deadline" says "too many paths to check in time, 0 of them checked when its 2 s deadline passed" guardp "$two"
+# The walk of one path keeps its own 5 s after a git that took them all.
+PATH="$tmp/slowg:$PATH" SLOWG=5 t 0 "guard: an edit of one path passes after a git that takes 5 s" guard "$repo/.worktrees/1/a.txt"
+# A walk refused for its time names the limit it met: its own 5 s, after a git
+# that took 2, or what was left of the guard's 8. The link slow takes 6 s to
+# read. A git of 3 s would leave the walk's 5 no slack before the 8th second,
+# SECONDS counting whole ones, so several copies at once would meet that first.
+printf '#!/bin/sh\ncase "$*" in */slow) sleep 6 ;; esac\nexec "%s" "$@"\n' "$(command -v readlink)" > "$tmp/slowg/readlink"; chmod +x "$tmp/slowg/readlink"; ln -s a.txt .worktrees/1/slow
+PATH="$tmp/slowg:$PATH" t 0 "guard: an edit it took too long to follow names the walk's 5 s, after a git that takes 2 s" says 'could not follow .* or more than 5 seconds)' guard "$repo/.worktrees/1/slow"
+PATH="$tmp/slowg:$PATH" HERMY_GUARD_BUDGET=2 t 0 "guard: and the guard's deadline, once that is what cut it short" says "could not follow .* or past what was left of the guard's 8 seconds)" guard "$repo/.worktrees/1/a.txt"
+PATH="$tmp/slowg:$PATH" t 0 "guard: which an edit naming two paths gives as 8 seconds too, not the fewer its path's run was handed" says "could not follow .* or past what was left of the guard's 8 seconds)" guardp "[\"$repo/.worktrees/1/slow\",\"$repo/.worktrees/1/a.txt\"]"
+rm .worktrees/1/slow
+# Each path's run searches the PATH the first one left, also where that bash
+# was started with none, whose own PATH is not exported: both find this jq.
+mkdir "$tmp/ownjq"; printf '#!/bin/sh\ncase "$*" in *.session*) echo x >> "%s/own" ;; esac\nexec "%s" "$@"\n' "$tmp" "$(command -v jq)" > "$tmp/ownjq/jq"; chmod +x "$tmp/ownjq/jq"
+t 0 "guard: an edit naming two paths passes under a PATH not exported" env -u PATH "$BASH" -c 'PATH=$1; . "$2" guard' _ "$tmp/ownjq:$PATH" "$here/bin/hermy" <<<"{\"session\":\"sess-a\",\"paths\":$two}"
+t 0 "guard: and each path's run had the PATH the first one left" test "$(wc -l < "$tmp/own")" -eq 2
 cp .hermy.yml "$tmp/dl.yml"; echo 'guard: warn' >> .hermy.yml
 HERMY_GUARD_BUDGET=0 t 2 "guard: and so under guard: warn" guardp "$two"
 # Under guard: warn a path let through with a note keeps it when another asks:
@@ -1551,6 +1586,11 @@ t 0 "link: points <dir>/hermy at the hermy it ran, by its real path" test "$(rea
 ino=$(ls -i "$tmp/data/hermy"); "$tmp/v1/hermy" link "$tmp/data"
 t 0 "link: pointing there already, it makes no new link" test "$(ls -i "$tmp/data/hermy")" = "$ino"
 t 0 "link: into a directory that is not there, nothing and exit 0" quiet "$tmp/v1/hermy" link "$tmp/nodata"
+# A path into the project and straight out by .. is taken for the hermy git
+# runs, though the hooks skip a PATH entry spelled so.
+HERMY_EXEC="$repo/../data/hermy" t 0 "githook: start takes a HERMY_EXEC spelled through the project's .." "$tmp/v1/hermy" start 1 feat/1-thing
+t 0 "githook: and writes it" grep -qxF "c='$repo/../data/hermy'" "$hooks/pre-commit"
+t 0 "doctor: the git hooks are ok with it" says '^hooks: ok$' "$tmp/v1/hermy" doctor
 HERMY_EXEC="$tmp/data/hermy" "$tmp/v1/hermy" start 1 feat/1-thing >/dev/null 2>&1
 t 0 "githook: start writes HERMY_EXEC's path, not its own" grep -qxF "c='$tmp/data/hermy'" "$hooks/pre-commit"
 sums=$(cksum "$hooks"/*; git config --local --list)
@@ -2096,24 +2136,28 @@ t 0 "doctor: through a linked bin/, the real install dir" says "^install: $(cd "
 t 0 "doctor: outside a project, the five install lines alone" test "$(HERMY_ROOT="$tmp" "$here/bin/hermy" doctor | wc -l)" -eq 5
 # The bash the hooks run: the first on PATH, its directory spelled
 # physically, past every entry that is empty, relative, in the project, a
-# version manager's shims or spelled with a %.
+# version manager's shims, spelled with a % or holding a tool linked into the
+# project.
 pbash() { local d; d=$(command -v bash) && d=$(cd -P "${d%/*}" && pwd -P) && echo "$d/bash"; }
 ptmp=$(cd -P "$tmp" && pwd -P); mkdir "$tmp/np"
 t 0 "doctor: the bash on PATH" says "^bash: $(pbash) [0-9]*\.[0-9]*\.[0-9]*\$" env HERMY_ROOT="$tmp" "$here/bin/hermy" doctor
 mkdir "$repo/nm"; printf '#!/bin/sh\necho 9.9.9\n' > "$repo/nm/bash"; chmod +x "$repo/nm/bash"
-mkdir -p "$tmp/vm/shims" "$tmp/pct%x"; cp "$repo/nm/bash" "$tmp/vm/shims/"; cp "$repo/nm/bash" "$tmp/pct%x/"
-for w in "an entry in the project:$repo:$repo/nm" "one in the root, from a subdirectory:$repo/sub:$repo/nm" "a relative entry:$repo:nm" "an empty entry:$repo/nm:" "a version manager's shims:$repo:$tmp/vm/shims" "a directory with a % in its name:$repo:$tmp/pct%x"; do
+mkdir -p "$tmp/vm/shims" "$tmp/pct%x"; cp "$repo/nm/bash" "$tmp/vm/shims/"; cp "$repo/nm/bash" "$tmp/pct%x/"; mkdir "$tmp/in" "$tmp/yet"; ln -s "$repo/nm/bash" "$tmp/in/"; ln -s "$repo/none/cat" "$tmp/yet/cat"; cp "$repo/nm/bash" "$tmp/yet/"
+for w in "an entry in the project:$repo:$repo/nm" "one in the root, from a subdirectory:$repo/sub:$repo/nm" "a relative entry:$repo:nm" "an empty entry:$repo/nm:" "a version manager's shims:$repo:$tmp/vm/shims" "a directory with a % in its name:$repo:$tmp/pct%x" "one linked into the project:$repo:$tmp/in" "one beside a tool linked to a file there not made yet:$repo:$tmp/yet"; do
   IFS=: read -r a r e <<<"$w"
   t 0 "doctor: the bash the hooks run, past $a" says "^bash: $(pbash) [0-9]*\.[0-9]*\.[0-9]*\$" sh -c 'cd "$1" && PATH="$2:$PATH" HERMY_ROOT="$1" "$3" "$4" doctor' - "$r" "$e" "$BASH" "$here/bin/hermy"
 done
 mkdir -p "$tmp/vm/shims/bin" "$tmp/fl/shims"; cp "$repo/nm/bash" "$tmp/vm/shims/bin/"; cp "$repo/nm/bash" "$tmp/fl/"
+# Nor does a tool linked elsewhere lose its folder its place: Homebrew's layout, two that reach nothing beside it, one at the name shims.
+mkdir -p "$tmp/hb/bin" "$tmp/hb/Cellar"; cp "$repo/nm/bash" "$tmp/hb/Cellar/"; ln -s ../Cellar/bash "$tmp/hb/bin/bash"; ln -s "$tmp/none/git" "$tmp/hb/bin/git"; ln -s ../shims "$tmp/hb/bin/awk"
+t 0 "doctor: a bash in a folder whose links stay outside the project" says "^bash: $ptmp/hb/bin/bash 9\.9\.9\$" env PATH="$tmp/hb/bin:$PATH" HERMY_ROOT="$repo" "$BASH" "$here/bin/hermy" doctor
 for w in "vm/shims/bin:vm/shims/bin" "fl/shims/..:fl"; do t 0 "doctor: a bash in a folder that is not itself the shims on its path (${w%%:*})" says "^bash: $ptmp/${w#*:}/bash 9\.9\.9\$" env PATH="$tmp/${w%%:*}:$PATH" HERMY_ROOT="$tmp/np" "$BASH" "$here/bin/hermy" doctor; done
 rm -r "$tmp/vm/shims/bin" "$tmp/fl"
 mkdir -p "$repo/sub/.git/objects" "$repo/sub/.git/refs"; echo junk > "$repo/sub/.git/HEAD"
 t 0 "doctor: the bash the hooks run, past one in the root, from a subdirectory whose .git is no repository" says "^bash: $(pbash) [0-9]*\.[0-9]*\.[0-9]*\$" sh -c 'cd "$1" && PATH="$2:$PATH" HERMY_ROOT="$1" "$3" "$4" doctor' - "$repo/sub" "$repo/nm" "$BASH" "$here/bin/hermy"
-rm -r "$repo/sub/.git" "$repo/nm"
+rm -r "$repo/sub/.git" "$repo/nm" "$tmp/in" "$tmp/yet" "$tmp/hb"
 mkdir "$tmp/nobash"; for x in sed head uname tr git readlink; do p=$(command -v "$x") && ln -s "$p" "$tmp/nobash/$x"; done
-t 0 "doctor: no bash on PATH" says "^bash: missing; a version manager's shims folder is skipped, since a file in the project picks the program it runs\$" env PATH="$tmp/vm/shims:$tmp/nobash" HERMY_ROOT="$tmp" "$BASH" "$here/bin/hermy" doctor
+t 0 "doctor: no bash on PATH" says "^bash: missing; a version manager's shims folder is skipped, since a file in the project picks the program it runs, and so is a folder where a program the hooks run is a link into the project\$" env PATH="$tmp/vm/shims:$tmp/nobash" HERMY_ROOT="$tmp" "$BASH" "$here/bin/hermy" doctor
 t 0 "doctor: and exits 0 for it" env PATH="$tmp/nobash" HERMY_ROOT="$tmp" "$BASH" "$here/bin/hermy" doctor
 mkdir "$tmp/c"$'\n'"b"; ln -s "$BASH" "$tmp/c"$'\n'"b/bash"
 t 0 "doctor: a bash whose path holds a line break, on one line" says "^bash: $ptmp/cb/bash [0-9]*\.[0-9]*\.[0-9]*\$" env PATH="$tmp/c"$'\n'"b:$PATH" HERMY_ROOT="$tmp/np" "$BASH" "$here/bin/hermy" doctor

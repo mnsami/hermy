@@ -183,17 +183,23 @@ On Copilot CLI:
   They skip every entry that is empty, relative, or inside the project, through a link or not.
   A command could plant a tool there, and the hooks run outside the sandbox.
   They also skip one with a `%` in its name, which some shells cannot search.
-- They skip a version manager's `shims` folder too (asdf's `~/.asdf/shims`, mise's `~/.local/share/mise/shims`).
+- They skip a folder where a program they run is a link into the project, or through it,
+  even when its target does not exist yet: a command could put its own file there.
+  The whole folder is skipped, its other tools included, and the next one on `PATH` is used.
+  A folder whose links stay outside the project, as Homebrew's do, is kept, a broken link there included.
+- They skip a version manager's `shims` folder too (asdf's `~/.asdf/shims`, mise's `~/.local/share/mise/shims`),
+  in any case of the name.
   A file in the project, such as `.tool-versions` or `mise.toml`, picks the program a tool there runs,
   and a command can write that file. The next real program on `PATH` is used.
-- So a toolchain that lives only in the project (`.venv/bin`, devbox, nix-shell) or in a `shims` folder does not count.
+- So a toolchain that lives only in the project (`.venv/bin`, devbox, nix-shell), is linked into it
+  or sits in a `shims` folder does not count.
 - With no `bash` left, every call is refused.
 - With no `git` left, every shell command is refused.
   So is every shell command with no `jj`, where the project holds a `.jj`.
 - With no `jq`, every edit is refused once the project is onboarded.
 - `hermy doctor` prints the `bash` the hooks run, and names a `jq`, `git` or `jj` they cannot find.
-- A version manager's folder with another name, or a tool linked to one by hand, is
-  [not recognised](enforcement-limits.md#version-managers).
+- A version manager's folder with another name, a tool linked to one by hand, or a wrapper script that starts a file
+  in the project is [not recognised](enforcement-limits.md#version-managers).
 - Set in a `.claude/settings.json` or `settings.local.json` `env`, these still reach the hooks:
   `LD_PRELOAD`, `LD_AUDIT`, `TMPDIR`, `JJ_CONFIG` and an absolute `PATH` entry outside the project.
   So does a function exported into your own environment that is named like a builtin (`cd`, `pwd`, `printf`),
@@ -353,6 +359,8 @@ What it does with that:
     Branch protection catches it at the push.
   - A clean filter. The check runs none on a new file. But `git status` still runs the clean filter of a driver
     you set up in your git config, on a modified tracked file whose `.gitattributes` names it.
+    A `git-lfs` on `PATH` that is a link into the project is skipped;
+    [another filter program is not](enforcement-limits.md#version-managers).
   - A jj workspace whose path jj cannot give (made before jj 0.38, or, before jj 0.46, its directory gone).
   - A git worktree moved, renamed or re-created by a command that also broke git's own record of worktrees.
 - **Needs:** `git`, and `jj` where the project holds a `.jj` (0.38 or later to list its workspaces).

@@ -64,6 +64,9 @@ set -u
 # every read (bash 5 takes a fraction of a second) and a GREP_OPTIONS would
 # rewrite every grep (BSD grep honours it), each leaving a hook to pass.
 unset CDPATH TMOUT GREP_OPTIONS
+# guard's clock, from here, so the time finding the root and walking PATH
+# (unpath) take counts too. Reset, not read, as an environment can set it.
+SECONDS=0
 # snap's unchecked notice: none until snap sets it,
 # whatever the environment holds (a settings env reaches every hook).
 un=""
@@ -78,7 +81,9 @@ rdl() { local t; t=$(readlink -n "$1" 2>/dev/null && printf x) || { t=$(readlink
 # time, each link read from its own directory, so a link on the way to a
 # directory counts as one on the way to the file (cd -P would pass it
 # unseen). $2, a test, runs on the physical directory each component sits in
-# and, passing, stops the walk with 2; past 40 links, at a step that is no
+# and, passing, stops the walk with 2; at a . or .. only with $3 set (unpath's
+# walks, as the launcher's), so without it a directory stepped into and
+# straight out again goes untested. Past 40 links, at a step that is no
 # directory (a trailing / after a file included) or an empty link, 1.
 follow() {
   local p=$1 d c t i=0
@@ -86,8 +91,8 @@ follow() {
   while [ -n "$p" ]; do
     [ -d "${d:-/}" ] || return 1
     c=${p%%/*}; case "$p" in */*) p=${p#*/}; p=${p:-.} ;; *) p="" ;; esac
+    case "${3-}$c" in ''|.|..) ;; *) [ -z "${2-}" ] || ! "$2" "${d:-/}" || return 2 ;; esac
     case "$c" in ''|.) continue ;; ..) d=${d%/*}; continue ;; esac
-    [ -z "${2-}" ] || ! "$2" "${d:-/}" || return 2
     if [ -L "$d/$c" ]; then
       [ "$i" -lt 40 ] || return 1
       i=$((i + 1)); t=$(rdl "$d/$c") || return 1; t=${t%x}
@@ -102,12 +107,16 @@ follow() {
 # run outside the sandbox.
 inproj() { local d=$1 w; while [ -n "$d" ]; do for w in "${ins[@]}"; do [ "$d" -ef "$w" ] && return 0; done; d=${d%/*}; done; return 1; }
 # unpath's test for follow, whose c and p it reads: inproj, or the component
-# at hand is a shims with nothing but / and . after it.
-toshims() { inproj "$1" || [[ $c/$p =~ ^shims/[./]*$ && $p != *..* ]]; }
+# at hand is a shims, in any case, with nothing but / and . after it.
+toshims() { inproj "$1" || [[ $c/$p =~ ^[Ss][Hh][Ii][Mm][Ss]/[./]*$ && $p != *..* ]]; }
 # PATH as the hooks' launcher (scripts/hook.sh) leaves it for directory $1:
 # every entry that is empty, relative, gone, spelled physically with a colon
-# or a %, or named shims as given, by a link on the way (toshims) or where it
-# lands (a version manager's stand-ins, whose program a file in the project picks) dropped, and every
+# or a %, or named shims, in any case, as given, by a link on the way
+# (toshims) or where it lands (a version manager's stand-ins, whose program a
+# file in the project picks), or holding a program the hooks run (the
+# launcher's list, git-lfs in it, which git status runs as a clean filter; the
+# self-test holds this one to it) that is a link into the project, or one that
+# cannot be followed and can run, dropped, and every
 # one that lies at or under $1 or the checkout
 # above an absolute $1 (the nearest directory whose .git git takes for a
 # main checkout's, its HEAD read no further than a NUL or 1024 characters,
@@ -117,9 +126,12 @@ toshims() { inproj "$1" || [[ $c/$p =~ ^shims/[./]*$ && $p != *..* ]]; }
 # own spelling, a link on the way (follow) or where it lands, where a
 # command in the project could plant a git or a jq for a hook to run
 # outside the sandbox; the rest in their physical spelling. Nothing left is
-# /dev/null, never empty, which bash reads as the working directory.
+# /dev/null, never empty, which bash reads as the working directory. Exported,
+# since a bash started with no PATH keeps its own from its children, and
+# guard's run of itself (guard kept) would then search bash's default, which
+# ends in the working directory.
 unpath() {
-  local r=$1 t="" w="" k="" c l h='[0-9a-fA-F]' s=$PATH: n="" e ins rp
+  local r=$1 t="" w="" k="" c l h='[0-9a-fA-F]' s=$PATH: n="" e q ins rp
   h=$h$h$h$h$h$h$h$h$h$h; h=$h$h$h$h
   case "$r" in /*) c=$r
     while [ -n "$c" ]; do
@@ -136,14 +148,19 @@ unpath() {
   ins=("$r" "$t" "$w")
   while [ -n "$s" ]; do
     e=${s%%:*} s=${s#*:}
-    case "$e" in /*) follow "$e" toshims && [ -d "$rp" ] && ! inproj "$rp" || continue ;; *) continue ;; esac
-    case "$rp" in *:*|*%*|*/shims) continue ;; esac
-    n=$n${n:+:}$rp
+    case "$e" in /*) follow "$e" toshims all && [ -d "$rp" ] && ! inproj "$rp" || continue ;; *) continue ;; esac
+    case "$rp" in *:*|*%*|*/[Ss][Hh][Ii][Mm][Ss]) continue ;; esac
+    e=$rp
+    for q in awk bash cat cksum cmp comm cp cut find git git-lfs grep head jj jq ln mkdir mktemp mv ps readlink rm rmdir sed sleep sort stat tr wc xargs; do
+      [ -L "$e/$q" ] || continue
+      follow "$e/$q" inproj all || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
+    done
+    n=$n${n:+:}$e
   done
-  PATH=${n:-/dev/null}
+  export PATH=${n:-/dev/null}
 }
 # Why a tool on the user's own PATH can be missing here, for each message that says one is.
-sk="a version manager's shims folder is skipped, since a file in the project picks the program it runs"
+sk="a version manager's shims folder is skipped, since a file in the project picks the program it runs, and so is a folder where a program the hooks run is a link into the project"
 
 # The platform uname -s printed ($1) names: macos, linux, windows (Cygwin,
 # MSYS2, Git Bash; WSL is linux) or unknown.
@@ -409,8 +426,9 @@ absorbed=""
 if [ "$odd" = "$root/.git" ] && [ ! -e "$odd" ] && [ ! -L "$odd" ] && [ -n "$back" ] && gitlink "$back/.git"; then odd=$back/.git absorbed=1; fi
 # The hooks run outside any sandbox, so from here they find their tools past
 # every PATH entry at or under the root too: their launcher went by the
-# directory the session opened in.
-case "${1-}" in guard|snap|trip) unpath "$root" ;; esac
+# directory the session opened in. guard's run of itself for one path of
+# several (guard kept) gets the PATH the first run left, so walks it no more.
+case "${1-}:${2-}" in guard:kept) ;; guard:*|snap:*|trip:*) unpath "$root" ;; esac
 # The bare repository a session started inside (git's common dir from the start, physical).
 bare() { (cd "$dir" && cd "$common" && pwd -P) || printf %s "$odd"; }
 # The git_dir: line config, status and detect print, and doctor, in place of their output.
@@ -742,16 +760,16 @@ if [ "${1-}" = guard ]; then
   # (LC_ALL, LC_CTYPE or LANG, which an env can set) a path ending in a lead
   # byte takes the x put after it below as a trail byte, and ${f%x} keeps it.
   export LC_ALL=C
-  # Seconds the walk below (phys) may take, from here, well inside the hook's
-  # 10 s timeout, past which a Claude Code before 2.1.295 lets the edit
-  # through. Reset, not read, as an environment can set SECONDS. The whole
-  # guard, an edit naming several paths included, has 8 s (HERMY_GUARD_BUDGET,
-  # a whole number, lowers it: the self-test's, and what an edit naming
-  # several paths hands each path's run, the seconds left), and the walk no
-  # more than that.
-  budget=5 gdl=8 SECONDS=0
+  # The second (SECONDS, from this file's start) the walk below (phys) ends by:
+  # 5 from here, whatever finding the root took, well inside the hook's 10 s
+  # timeout, past which a Claude Code before 2.1.295 lets the edit through.
+  # The whole guard, an edit naming several paths included, ends by the 8th
+  # (HERMY_GUARD_BUDGET, a whole number, lowers it: the self-test's, and what
+  # an edit naming several paths hands each path's run, the seconds left),
+  # and the walk no later than that.
+  budget=$((SECONDS + 5)) gdl=8 lim="more than 5 seconds"
   case "${HERMY_GUARD_BUDGET-}" in ''|*[!0-9]*) ;; *) [ "${#HERMY_GUARD_BUDGET}" -gt 4 ] || [ "$((10#$HERMY_GUARD_BUDGET))" -ge "$gdl" ] || gdl=$((10#$HERMY_GUARD_BUDGET)) ;; esac
-  [ "$gdl" -ge "$budget" ] || budget=$gdl
+  [ "$gdl" -ge "$budget" ] || { budget=$gdl; lim="past what was left of the guard's 8 seconds"; }
   # No config: inert, unless a started issue's leftovers say it was removed
   # (left): then every edit is refused but a Write of a config (below).
   tamp=""; [ -f "$conf" ] || { left || exit 0; tamp=1; }
@@ -784,7 +802,7 @@ if [ "${1-}" = guard ]; then
       # line, is read, so a warning it printed cannot hide an ask.
       r=$((gdl - SECONDS - 1))
       [ "$r" -gt 0 ] || die "the edit guard refuses an edit naming $n paths: too many paths to check in time, $i of them checked when its ${gdl} s deadline passed."
-      o=$(jqh -c --argjson i "$i" '.paths = [.paths[$i]]' <<<"$in" | HERMY_ASK='' HERMY_GUARD_BUDGET=$r "$BASH" -p "$src" guard); c=$?
+      o=$(jqh -c --argjson i "$i" '.paths = [.paths[$i]]' <<<"$in" | HERMY_ASK='' HERMY_GUARD_BUDGET=$r "$BASH" -p "$src" guard kept); c=$?
       [ "$c" -ne 2 ] || exit 2
       [ "$c" -eq 0 ] || die "the edit guard failed on path $((i+1)) of $n (exit $c)"
       if [ -n "$o" ]; then
@@ -899,7 +917,7 @@ if [ "${1-}" = guard ]; then
   # The root's directory is compared by identity (-ef), not by name: macOS
   # reaches it through the /System/Volumes/Data firmlink too, which bash's
   # pwd -P keeps, as it would a bind mount.
-  nf="the edit guard could not follow $f to where the edit lands (a cd or readlink failed, a link or directory into /proc or /dev/fd, more than 40 links, a path past 4096 bytes, a .. after a missing directory, or more than $budget seconds)."
+  nf="the edit guard could not follow $f to where the edit lands (a cd or readlink failed, a link or directory into /proc or /dev/fd, more than 40 links, a path past 4096 bytes, a .. after a missing directory, or $lim)."
   nm=$(byname "$f" && printf x) && nm=${nm%?x} && at=$(phys "$nm" new) && at=${at%x} || die "$nf"
   pr=$(cd "$root" && pwd -P && printf x) && pr=${pr%?x} || pr=$root
   # Removed (tamp), /hermy:config stops on NOT_ONBOARDED, so the ask names none.
@@ -1457,7 +1475,7 @@ if [ "${1-}" = snap ] || [ "${1-}" = trip ]; then
     local x
     for x in git jj; do
       [ "$x" = git ] || [ -d "$root/.jj" ] || continue
-      command -v "$x" >/dev/null 2>&1 || { hm="no $x is on PATH outside the project, where the hermy hooks find their tools (one installed in the project alone, by a .venv, devbox or nix-shell, is one a shell command can write, and $sk), so hermy cannot fingerprint the main checkout and refuses every shell command until $x is on PATH outside both."; return 1; }
+      command -v "$x" >/dev/null 2>&1 || { hm="no $x is on PATH outside the project, where the hermy hooks find their tools (one installed in the project alone, by a .venv, devbox or nix-shell, is one a shell command can write, and $sk), so hermy cannot fingerprint the main checkout and refuses every shell command until $x is on PATH outside all of them."; return 1; }
     done
   }
   # Hook context of fixed text alone (no quote, backslash or control

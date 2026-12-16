@@ -7,10 +7,10 @@
 # hook's working directory, which follows the Bash tool's cd), gone, spelled
 # physically with a colon (which would split it into a relative one) or a %
 # (after which dash and BusyBox read a path option, and may skip the entry,
-# so the bash tested would not be the one run), named shims as given, by a
-# link on the way or where it lands (a version manager's stand-ins, asdf's or mise's: a file in the
-# project, .tool-versions or mise.toml, which a command there can write,
-# picks the program each runs), or
+# so the bash tested would not be the one run), named shims, in any case, as
+# given, by a link on the way or where it lands (a version manager's
+# stand-ins, asdf's or mise's: a file in the project, .tool-versions or
+# mise.toml, which a command there can write, picks the program each runs), or
 # lies, physically, at or under the project dir or the checkout of a session
 # opened in a subdirectory or worktree: the nearest directory above whose
 # .git git takes for a main checkout's (a real directory with no commondir,
@@ -22,10 +22,15 @@
 # entry is followed a component at a time (f, as bin/hermy's follow does), so
 # its own spelling and every link on the way count, not only where it lands:
 # a link in the project a command repointed outside it, or one outside that
-# goes through one there. A link is read with the readlink in /usr/bin, /bin
-# or NixOS's /run/current-system/sw/bin (u, PATH for that call alone), never
-# one on the caller's PATH; with none, an entry with a link on the way is
-# dropped. A HEAD is read the same way, with a head and a tr in those, so a
+# goes through one there. Dropped too is an entry where a program guard, snap,
+# trip or link runs (the names in the PATH loop, the core's unpath's too, with
+# git-lfs, which git status runs as a clean filter) is a
+# link that, followed the same way, enters the project, its target made or
+# not, or that cannot be followed yet can run; one that reaches nothing,
+# outside the project, is let be. A link is read with the readlink in
+# /usr/bin, /bin or NixOS's /run/current-system/sw/bin (u, PATH for that call
+# alone), never one on the caller's PATH; with none, an entry with a link on
+# the way, or such a program that is one, is dropped. A HEAD is read the same way, with a head and a tr in those, so a
 # huge one stalls no hook; with none, no .git is taken. The rest is kept in its physical spelling, and the first
 # bash left runs, once a -c : of it has: one that cannot run is refused,
 # exit 2, as no bash is, since /bin/sh's own exit for an exec that fails (1,
@@ -58,19 +63,21 @@ esac
 o() { x=$1; while [ -n "$x" ]; do { [ "$x" -ef "$r" ] || [ "$x" -ef "$t" ] || [ "$x" -ef "$w" ]; } && return 0; x=${x%/*}; done; return 1; }
 nl='
 '
-# f: absolute path $1 followed into d, physical; status 1 when it cannot be
-# (past 40 links, a step that is no directory, a link unread), or when any
-# directory on the way, or d, lies at or under the project (o), or when $1 or
-# a link on the way names a shims, nothing but / and . after it. .[.] is the
-# parent directory: Anthropic's plugin check reads two dots together as a
-# path above the plugin.
+# f: absolute path $1 followed into d, physical; status 2 when a directory on
+# the way lies at or under the project (o), 1 when it cannot be followed (past
+# 40 links, a step that is no directory, a link unread), or, with no $2, when
+# $1 or a link on the way names a shims, in any case, nothing but / and .
+# after it (a tool linked to a file of that name is no such folder). d
+# itself is the caller's to check. .[.] is the parent directory: Anthropic's
+# plugin check reads two dots together as a path above the plugin.
 f() {
   p=$1 d='' i=0
   while [ -n "$p" ]; do
-    [ -d "${d:-/}" ] && ! o "$d" || return 1
+    [ -d "${d:-/}" ] || return 1
+    ! o "$d" || return 2
     c=${p%%/*}; case $p in */*) p=${p#*/}; p=${p:-.} ;; *) p='' ;; esac
     case $c in ''|.) continue ;; .[.]) d=${d%/*}; continue ;; esac
-    case $c/$p in shims/*[!/.]*|shims/*.[.]*) ;; shims/*) return 1 ;; esac
+    [ -n "$2" ] || case $c in [Ss][Hh][Ii][Mm][Ss]) case $p in *[!/.]*|*.[.]*) ;; *) return 1 ;; esac ;; esac
     if [ -L "$d/$c" ]; then
       [ "$i" -lt 40 ] || return 1
       i=$((i + 1))
@@ -81,17 +88,21 @@ f() {
     else d=$d/$c; fi
   done
   d=${d:-/}
-  [ -d "$d" ] && ! o "$d"
 }
 s=$PATH: n='' b=''
 while [ -n "$s" ]; do
   e=${s%%:*}; s=${s#*:}
-  case $e in /*) f "$e" || continue ;; *) continue ;; esac
-  case $d in *:*|*%*|*/shims) continue ;; esac
-  n=$n${n:+:}$d
-  [ -n "$b" ] || [ ! -f "$d/bash" ] || [ ! -x "$d/bash" ] || b=$d
+  case $e in /*) f "$e" && [ -d "$d" ] && ! o "$d" || continue ;; *) continue ;; esac
+  case $d in *:*|*%*|*/[Ss][Hh][Ii][Mm][Ss]) continue ;; esac
+  e=$d
+  for q in awk bash cat cksum cmp comm cp cut find git git-lfs grep head jj jq ln mkdir mktemp mv ps readlink rm rmdir sed sleep sort stat tr wc xargs; do
+    [ -L "$e/$q" ] || continue
+    f "$e/$q" tool || { [ "$?" = 1 ] && [ ! -x "$e/$q" ]; } || continue 2
+  done
+  n=$n${n:+:}$e
+  [ -n "$b" ] || [ ! -f "$e/bash" ] || [ ! -x "$e/bash" ] || b=$e
 done
-[ -n "$b" ] || { printf '%s\n' "hermy: no bash on PATH outside the project at $r, so the hermy ${1-} hook cannot run, and the call is refused. An entry that is empty, relative or lies in the project is skipped, since a command in the project could plant a bash there, and so is one with a % in its name, which some shells cannot search. Also, a version manager's shims folder is skipped, since a file in the project picks the program it runs." >&2; exit 2; }
+[ -n "$b" ] || { printf '%s\n' "hermy: no bash on PATH outside the project at $r, so the hermy ${1-} hook cannot run, and the call is refused. An entry that is empty, relative or lies in the project is skipped, since a command in the project could plant a bash there, and so is one with a % in its name, which some shells cannot search. Also, a version manager's shims folder is skipped, since a file in the project picks the program it runs, and so is a folder where a program the hooks run is a link into the project." >&2; exit 2; }
 PATH=$n
 export PATH
 { (cd "$b" && exec ./bash -p -c :) && (exec bash -p -c :); } </dev/null >/dev/null 2>&1 || { printf '%s\n' "hermy: the bash at $b/bash, the first on PATH outside the project, cannot run, so the hermy ${1-} hook cannot run, and the call is refused." >&2; exit 2; }
