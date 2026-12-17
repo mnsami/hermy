@@ -43,7 +43,7 @@ Runs in the terminal, inside Claude Code or Copilot CLI, on macOS, Linux and WSL
 
 ## Evidence on Hand
 
-- A real recorded run: `/hermy:start 1` → plan → implement → two hardening passes → review → `/hermy:ship` opening a PR, in a scratch repo (mnsami/hermy-demo), as a 67-second GIF.
+- A real recorded run: `/hermy:start 1` → plan → implement → two hardening passes → review → `/hermy:ship` opening a PR, in a scratch repo (mnsami/hermy-demo), as a 64-second GIF.
 - Mascot `assets/hermy.svg`, icon `assets/hermy-icon.svg`, social image `assets/hermy-social.png` (1280×640).
 - CI badge and release version from `.claude-plugin/plugin.json`.
 - No users, testimonials, star counts or benchmarks: none may be invented.
