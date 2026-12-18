@@ -1312,10 +1312,10 @@ snap() {
   done < <(jj --no-pager workspace list --ignore-working-copy --color=never -T 'stringify(name).escape_json() ++ if(root, "\t" ++ stringify(root).escape_json()) ++ "\n"' 2>/dev/null 8>&- || { ! jjfailed || echo 'unchecked jj' >&8; }); }
   files=() n=0 nl=() nn=0 dp=0
   while IFS= read -r -d '' e; do
-    # A staged rename or copy carries its source in the next field: a rename's
-    # source then reads as gone.
+    # A rename or copy, staged or not (R or C in either column), carries its
+    # source in the next field: a rename's source then reads as gone.
     set -- "${e:3}"
-    case "$e" in [RC]*) IFS= read -r -d '' o; set -- "$1" "$o" ;; esac
+    case "${e:0:2}" in *[RC]*) IFS= read -r -d '' o; set -- "$1" "$o" ;; esac
     for p; do
       # The config paths are the lock's: a restored one differs from a pulled
       # HEAD, and that is not the command's change to undo.

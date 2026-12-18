@@ -2033,6 +2033,12 @@ t 0 "tripwire: a staged rename trips" test "$got" = 2
 t 0 "tripwire: and names both of its paths whole" grep -q 'main checkout: MOVED.md README.md\.' "$tmp/trip.err"
 t 0 "tripwire: and its stdout is one decision block, its reason that report" tblock
 git mv MOVED.md README.md
+# An unstaged rename (the new path intent-to-add) is ' R new\0old\0': the old path is the next field there too.
+wire snap umv; mv README.md MOVED.md; git add -N MOVED.md
+wire trip umv 2>"$tmp/trip.err"; got=$?
+t 0 "tripwire: an unstaged rename trips" test "$got" = 2
+t 0 "tripwire: and names both of its paths whole" grep -q 'main checkout: MOVED.md README.md\.' "$tmp/trip.err"
+git rm -q --cached MOVED.md; mv MOVED.md README.md
 # A thousand dirty files cost one hash-object, not one each: a git on PATH
 # that logs every hash-object it runs.
 mkdir -p "$tmp/gitshim" "$repo/many"; real=$(command -v git)
