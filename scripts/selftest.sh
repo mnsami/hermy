@@ -2039,6 +2039,18 @@ wire trip umv 2>"$tmp/trip.err"; got=$?
 t 0 "tripwire: an unstaged rename trips" test "$got" = 2
 t 0 "tripwire: and names both of its paths whole" grep -q 'main checkout: MOVED.md README.md\.' "$tmp/trip.err"
 git rm -q --cached MOVED.md; mv MOVED.md README.md
+# The same with the old path in the agent dir and then the legacy config's (staged first, so it is tracked): neither is reported.
+echo n > .claude/old.md; git add -f .claude/old.md
+wire snap uag; mv .claude/old.md ag.md; git add -N ag.md
+wire trip uag 2>"$tmp/trip.err"; got=$?
+t 0 "tripwire: an unstaged rename from the agent dir trips" test "$got" = 2
+t 0 "tripwire: and does not report the old path, cut or whole" test -z "$(grep 'ude/old.md\|\.claude/old.md' "$tmp/trip.err")"
+git rm -q --cached ag.md; git rm -q --cached -f .claude/old.md; rm -f ag.md
+git add -f .claude/coddy.yml
+wire snap ucf; mv .claude/coddy.yml .hermy.yml; git add -N .hermy.yml
+wire trip ucf 2>"$tmp/trip.err"
+t 0 "tripwire: an unstaged rename from the legacy config is not reported, cut or whole" test -z "$(grep 'main checkout' "$tmp/trip.err")"
+git rm -q --cached -f .hermy.yml .claude/coddy.yml 2>/dev/null; rm -f .hermy.yml; [ -f .claude/coddy.yml ] || cp "$tmp/conf.yml" .claude/coddy.yml
 # A thousand dirty files cost one hash-object, not one each: a git on PATH
 # that logs every hash-object it runs.
 mkdir -p "$tmp/gitshim" "$repo/many"; real=$(command -v git)
