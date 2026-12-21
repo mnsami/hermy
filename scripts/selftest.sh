@@ -2051,6 +2051,7 @@ wire snap ucf; mv .claude/coddy.yml .hermy.yml; git add -N .hermy.yml
 wire trip ucf 2>"$tmp/trip.err"
 t 0 "tripwire: an unstaged rename from the legacy config is not reported, cut or whole" test -z "$(grep 'main checkout' "$tmp/trip.err")"
 git rm -q --cached -f .hermy.yml .claude/coddy.yml 2>/dev/null; rm -f .hermy.yml; [ -f .claude/coddy.yml ] || cp "$tmp/conf.yml" .claude/coddy.yml
+git add -Nf .claude/coddy.yml
 # A thousand dirty files cost one hash-object, not one each: a git on PATH
 # that logs every hash-object it runs.
 mkdir -p "$tmp/gitshim" "$repo/many"; real=$(command -v git)
