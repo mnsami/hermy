@@ -2046,12 +2046,12 @@ wire trip uag 2>"$tmp/trip.err"; got=$?
 t 0 "tripwire: an unstaged rename from the agent dir trips" test "$got" = 2
 t 0 "tripwire: and does not report the old path, cut or whole" test -z "$(grep 'ude/old.md\|\.claude/old.md' "$tmp/trip.err")"
 git rm -q --cached ag.md; git rm -q --cached -f .claude/old.md; rm -f ag.md
-git add -f .claude/coddy.yml
-wire snap ucf; mv .claude/coddy.yml .hermy.yml; git add -N .hermy.yml
+# And a config path the lock lets go (a tracked .coddy.yml below a live .hermy.yml), whose rename reaches the fingerprint: its old path is not reported.
+cp "$tmp/conf.yml" .hermy.yml; cp "$tmp/conf.yml" .coddy.yml; git add -f .coddy.yml
+wire snap ucf; mv .coddy.yml x.yml; git add -N x.yml
 wire trip ucf 2>"$tmp/trip.err"
-t 0 "tripwire: an unstaged rename from the legacy config is not reported, cut or whole" test -z "$(grep 'main checkout' "$tmp/trip.err")"
-git rm -q --cached -f .hermy.yml .claude/coddy.yml 2>/dev/null; rm -f .hermy.yml; [ -f .claude/coddy.yml ] || cp "$tmp/conf.yml" .claude/coddy.yml
-git add -Nf .claude/coddy.yml
+t 0 "tripwire: an unstaged rename from a config path is reported, its old path not" grep -q 'main checkout: x\.yml\.' "$tmp/trip.err"
+git rm -q --cached -f x.yml .coddy.yml; rm -f .hermy.yml x.yml
 # A thousand dirty files cost one hash-object, not one each: a git on PATH
 # that logs every hash-object it runs.
 mkdir -p "$tmp/gitshim" "$repo/many"; real=$(command -v git)
