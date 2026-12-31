@@ -1164,6 +1164,16 @@ t 0 "hold: a link at agent is no hold" gag ag-a
 t 1 "hold: and is not written through" test -e "$tmp/none"
 t 0 "hold: claim --agent replaces it" run claim 1 --agent
 t 0 "hold: with a plain file" test -f "$hf" -a ! -L "$hf"
+# A link swapped in once guard has read the empty file, here by the head it
+# reads it with, is replaced, not written through.
+mkdir "$tmp/swap"; echo keep > "$tmp/swapto"
+printf '#!/bin/sh\n%s "$@"; r=$?\ncase "$*" in *1/agent) ln -sf "%s" "%s"; : > "%s" ;; esac\nexit $r\n' "$(command -v head)" "$tmp/swapto" "$repo/$hf" "$tmp/swapped" > "$tmp/swap/head"; chmod +x "$tmp/swap/head"
+PATH="$tmp/swap:$PATH" t 0 "hold: an edit while a link is swapped in at agent goes through" gag ag-a
+t 0 "hold: the link was there before the bind" test -e "$tmp/swapped"
+t 0 "hold: its target is left as it was" grep -qx keep "$tmp/swapto"
+t 0 "hold: a plain file holding the agent is in its place" test ! -L "$hf"
+t 0 "hold: and binds it" bound ag-a
+run claim 1 --agent >/dev/null
 mkdir .worktrees/2 .git/hermy/2; cp .git/hermy/1/owner .git/hermy/2/owner; : > .git/hermy/2/agent; ln -s ../2 .worktrees/1/two
 echo ag-b > .git/hermy/2/agent; t 2 "hold: an edit through a link is held in the worktree it lands in" gag ag-a .worktrees/1/two/x
 t 0 "hold: and binds neither" bound ""

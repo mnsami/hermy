@@ -1095,8 +1095,8 @@ if [ "${1-}" = guard ]; then
     # A held worktree takes one sub-agent's edits: the first to edit there,
     # bound below as the owner line moves. The session's own agent, or a host
     # that names none, is not held.
-    # ponytail: two sub-agents whose first edits race both pass, and the last
-    # one written is bound; claim --agent again re-arms it.
+    # ponytail: two sub-agents whose first edits race can both pass, and the
+    # last one written is bound; claim --agent again re-arms it.
     if [ -n "$ag" ] && hold "$issue"; then
       if [ -z "$ha" ]; then bind+=("$issue")
       elif [ "$ha" != "$ag" ]; then die "the worktree of issue $issue is held to sub-agent ${ha//[!A-Za-z0-9_-]/}, and this edit is sub-agent $ag's. Edit only in the worktree you were sent to. If that is issue $issue's, stop and say so to the agent that started you: it holds the worktree to you with claim $issue --agent."; fi
@@ -1114,7 +1114,9 @@ if [ "${1-}" = guard ]; then
   held "$f" "$root"; m=$move
   [ "$g" = "$f" ] && [ "$pr" = "$root" ] || held "$g" "$pr"; n=$move
   [ "$p" = "$g" ] || { [ "$p" = "$f" ] && [ "$pr" = "$root" ]; } || held "$p" "$pr"
-  for x in ${bind[@]+"${bind[@]}"}; do { printf '%s\n' "$ag" > "$root/.git/hermy/$x/agent"; } 2>/dev/null || die "could not hold the worktree of issue $x to sub-agent $ag"; done
+  # As claim writes owner: a link swapped in since hold read the file goes,
+  # and one made after the rm fails the write, so neither is written through.
+  for x in ${bind[@]+"${bind[@]}"}; do l="$root/.git/hermy/$x/agent"; { rm -f "$l" && (set -C; printf '%s\n' "$ag" > "$l"); } 2>/dev/null || die "could not hold the worktree of issue $x to sub-agent $ag"; done
   # The line is built before any owner file is truncated, so none sits
   # empty, a claim in flight to another session, while ps runs.
   [ -z "$m$n$move" ] || ml=$(myline)
