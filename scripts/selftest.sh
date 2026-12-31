@@ -112,7 +112,7 @@ once() { [ $(( $(grep -o "references/$2\.md" "$1" | wc -l) )) -eq 1 ] && grep -q
 # The host fills in $issue and the rest in SKILL.md alone, never in a file read
 # later: a reference says what $issue stands for and holds no other of them.
 refvars() { grep -qF '`$issue` here stands for the id of the issue `start` runs on: nothing fills it in for this file.' "$1" && ! grep -qE '[$][{]?(CLAUDE_PLUGIN_ROOT|onto|base|ARGUMENTS)' "$1"; }
-for r in cover resume handoff ideas; do
+for r in cover pr resume handoff ideas; do
   t 0 "start's references/$r.md exists" test -f "$here/skills/start/references/$r.md"
   t 0 "start names references/$r.md once, on the line carrying its condition" once "$here/skills/start/SKILL.md" "$r"
   t 0 "start's references/$r.md says what \$issue stands for and holds no other variable" refvars "$here/skills/start/references/$r.md"
@@ -3141,7 +3141,7 @@ mrsh=(sh -e)
 for n in next start ship triage; do t 0 "skill $n stops when the gitlab tools are not loaded" grep -qE '^`tracker: gitlab` → .*the gitlab plugin must be enabled and signed in' "$here/skills/$n/SKILL.md"; done
 for n in start ship triage; do t 0 "skill $n wraps a line starting with / in what it writes to GitLab" grep -qE '^`tracker: gitlab` → .*line starting with `/` goes in backticks' "$here/skills/$n/SKILL.md"; done
 t 1 "no skill runs glab" grep -rqwi glab "$here/skills"
-t 0 "start takes no branch from a merge request that only mentions the issue" grep -qF 'only mentions it' "$here/skills/start/SKILL.md"
+t 0 "start takes no branch from a merge request that only mentions the issue" grep -qF 'only mentions it' "$here/skills/start/references/pr.md"
 t 0 "onboard edits an existing .gitlab-ci.yml in place, never rewriting it" grep -qF '`old_str` and `new_str`, never `content`' "$here/skills/onboard/SKILL.md"
 t 0 "onboard delivers the job on a new branch, never the default one" grep -qF 'Never commit to the default branch' "$here/skills/onboard/SKILL.md"
 t 0 "onboard says when the project's stages leave the job's out" grep -qF 'that lists no `test`' "$here/skills/onboard/SKILL.md"
@@ -3173,14 +3173,14 @@ done
 t 1 "README and enforcement.md promise no instance the plugin does not reach" grep -qF 'on any instance' "$here/README.md" "$here/docs/enforcement.md" "$here/docs/enforcement-limits.md"
 # What a live gitlab.com project showed: what the MCP tools return, and what a job token reads.
 for n in next start ship; do t 0 "skill $n: every GitLab MCP call but get_user takes project_id" grep -qF 'every GitLab MCP call but `get_user` takes `project_id`' "$here/skills/$n/SKILL.md"; done
-t 1 "start names no list_branches, which detects no fork" grep -qF 'list_branches' "$here/skills/start/SKILL.md"
-t 0 "start takes a merge request's branch unasked only when its author is me" grep -qF "taken without asking only when its author's username is mine" "$here/skills/start/SKILL.md"
-t 0 "start asks before taking anyone else's" grep -qF "show the branch, author and URL and take it only on the user's yes" "$here/skills/start/SKILL.md"
-t 0 "start posts that question when headless" grep -qF 'headless → post them as the `<!-- hermy:questions -->` comment and stop' "$here/skills/start/SKILL.md"
-t 0 "start holds an issue's merge request to the same author rule" grep -qF 'by the author rule of the first bullet' "$here/skills/start/SKILL.md"
-t 1 "start evaluates no source project, which get_merge_request does not return" grep -qF 'source project other than its target project' "$here/skills/start/SKILL.md"
-t 0 "start reads sourceBranch" grep -qF '`sourceBranch`' "$here/skills/start/SKILL.md"
-t 0 "start expects no branch on a related merge request" grep -qF 'those rows carry no branch' "$here/skills/start/SKILL.md"
+t 1 "start names no list_branches, which detects no fork" grep -qF 'list_branches' "$here/skills/start/SKILL.md" "$here/skills/start/references/pr.md"
+t 0 "start takes a merge request's branch unasked only when its author is me" grep -qF "taken without asking only when its author's username is mine" "$here/skills/start/references/pr.md"
+t 0 "start asks before taking anyone else's" grep -qF "show the branch, author and URL and take it only on the user's yes" "$here/skills/start/references/pr.md"
+t 0 "start posts that question when headless" grep -qF 'headless → post them as the `<!-- hermy:questions -->` comment and stop' "$here/skills/start/references/pr.md"
+t 0 "start holds an issue's merge request to the same author rule" grep -qF 'by the author rule of the first bullet' "$here/skills/start/references/pr.md"
+t 1 "start evaluates no source project, which get_merge_request does not return" grep -qF 'source project other than its target project' "$here/skills/start/SKILL.md" "$here/skills/start/references/pr.md"
+t 0 "start reads sourceBranch" grep -qF '`sourceBranch`' "$here/skills/start/references/pr.md"
+t 0 "start expects no branch on a related merge request" grep -qF 'those rows carry no branch' "$here/skills/start/references/pr.md"
 t 1 "ship has no fork stop on GitLab: the branch it pushed is in repo" grep -qF 'a merge request from a fork' "$here/skills/ship/SKILL.md"
 t 1 "ship looks no merge request up before it opens one" grep -qF 'related_merge_requests' "$here/skills/ship/SKILL.md"
 t 0 "ship keeps the merge request save_merge_request says is already open" grep -qF 'Refused with `Another open merge request already exists for this source branch: !<iid>` → `get_merge_request` on that iid: it is already open: keep that URL and skip step 4' "$here/skills/ship/SKILL.md"
