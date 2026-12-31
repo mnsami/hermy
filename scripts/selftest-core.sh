@@ -1149,7 +1149,11 @@ cp "$tmp/hold.yml" .hermy.yml
 t 1 "hold: another session cannot arm it" as sess-b 1 claim 1 --agent
 t 1 "hold: --agent and --take do not combine" run claim 1 --agent --take
 t 1 "hold: in either order" run claim 1 --take --agent
+t 1 "hold: nor is a mistyped --agent a plain claim, which would end it" run claim 1 --agnt
 t 0 "hold: none of them changed it" bound ag-a
+two() { printf '{"session":"sess-a","agent":"%s","paths":["%s","%s"]}' "$1" "$repo/.worktrees/1/a.txt" "$repo/.worktrees/1/b.txt" | run guard; }
+t 0 "hold: an edit naming two paths is the bound agent's to make" two ag-a
+t 2 "hold: and no other one's" two ag-b
 t 0 "hold: claim --agent again" run claim 1 --agent
 t 0 "hold: drops the bound agent" bound ""
 t 0 "hold: and another one is bound" gag ag-b

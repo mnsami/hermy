@@ -2472,7 +2472,8 @@ case "$cmd" in
     notrack; hooks ;;
 
   claim)
-    [ $# -le 3 ] || case " $* " in *" --agent "*) die "usage: $self claim <issue> [--take | --agent]" ;; esac
+    # A mistyped --agent, read as a plain claim, would end the hold instead.
+    case "$#${3-}" in 2|3--take|3--agent) ;; *) die "usage: $self claim <issue> [--take | --agent]" ;; esac
     [ -d "$wt" ] || die "create the worktree first: $self create $issue <branch>"
     hookson; limit
     lock=".git/hermy/$issue" me="${HERMY_SESSION-}" note="" own="" again=""

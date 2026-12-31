@@ -4,7 +4,7 @@
 
 Each issue is a track of its own, with its own worktree, `state`, tier, plan, cover and review rounds, run by SKILL.md's rules. You are the lead: you run every step of every track and spawn its sub-agents.
 
-- The issues are every id in the arguments, in the order given; one given twice counts once. SKILL.md was filled in with the first as its issue and the next two as its onto and base: wherever it shows the first, read the id of the track you are on, and no track has a base, so step 3 runs `create $issue '<branch>'` with nothing after it.
+- The issues are every id in the arguments, in the order given; one given twice counts once. That leaves one alone (`42 42`, or words after an id) → read no further: go on in SKILL.md with that issue, no base. SKILL.md was filled in with the first as its issue and the next two as its onto and base: wherever it shows the first, read the id of the track you are on, and no track has a base, so step 3 runs `create $issue '<branch>'` with nothing after it.
 - SKILL.md's guards on the issue id (a jira key, a gitlab merge request) run on each id. A stop on one leaves that issue out: name it and why, and go on with the others.
 - No sub-agents on this host → say so, follow the briefs yourself, and take steps 8 to 11 one track at a time.
 - Every question names its issue. Headless → each track's questions go to its own issue as its `<!-- hermy:questions -->` comment, and stop that track alone.
