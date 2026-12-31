@@ -1070,6 +1070,52 @@ t 0 "that refusal names the owner" says "session sess-a" as sess-b 1 claim 1
 t 0 "the owner's process re-claims under another session id" as sess-b $$ claim 1
 t 0 "and the lock followed it" holds "sess-b $$" .git/hermy/1/owner
 run claim 1 >/dev/null 2>&1
+# max_in_progress: a new issue at the limit is refused, naming each claim
+# here with its owner, before create makes a worktree or claim a lock; a
+# re-claim, a take and a resume add none. Unset, 0, blank or not a whole
+# number is no limit, and a claim whose owner is gone still counts.
+cp .hermy.yml "$tmp/conf.mip"; echo 'max_in_progress: 1' >> .hermy.yml
+t 1 "max_in_progress: create of a second issue at the limit is refused" run create 2 feat/2-x
+t 0 "max_in_progress: naming the key, the limit and the claim with its owner" says 'max_in_progress (1).*1, owner me' run create 2 feat/2-x
+t 1 "max_in_progress: and making no worktree" test -e .worktrees/2
+mkdir .worktrees/2
+t 1 "max_in_progress: claim of a second issue at the limit is refused" run claim 2
+t 0 "max_in_progress: with the same message" says 'max_in_progress (1).*1, owner me' run claim 2
+t 1 "max_in_progress: and leaves no lock" test -e .git/hermy/2
+t 0 "max_in_progress: the owner re-claims" run claim 1
+t 0 "max_in_progress: another session takes it over" as sess-b 1 claim 1 --take
+t 0 "max_in_progress: create of the claimed issue on its branch" run create 1 feat/1-thing
+t 0 "max_in_progress: and its owner takes it back" run claim 1 --take
+for v in none '' 0 x; do
+  cp "$tmp/conf.mip" .hermy.yml; [ "$v" = none ] || echo "max_in_progress: $v" >> .hermy.yml
+  t 0 "max_in_progress: '$v' is no limit" run claim 2; rm -rf .git/hermy/2
+done
+cp "$tmp/conf.mip" .hermy.yml; echo 'max_in_progress: 2' >> .hermy.yml
+t 0 "max_in_progress: 2 with one claim lets a second through" run claim 2
+echo "sess-d $(sh -c 'echo $$')" > .git/hermy/2/owner; mkdir .worktrees/3 # that shell has exited
+t 1 "max_in_progress: a claim whose owner is gone still counts" run claim 3
+t 0 "max_in_progress: named as gone" says '2, owner sess-d (gone)' run claim 3
+rm -r .git/hermy/2; mkdir .git/hermy/4 # a lock whose worktree is gone, which drop and sweep cannot end
+t 0 "max_in_progress: a lock with no worktree does not count" run claim 3
+t 1 "max_in_progress: and create of its issue, at the limit, is refused as a new claim" run create 4 feat/4-x
+t 1 "max_in_progress: making no worktree for it" test -e .worktrees/4
+rm -r .git/hermy/3 .git/hermy/4; rmdir .worktrees/2 .worktrees/3; cp "$tmp/conf.mip" .hermy.yml
+# A --take of a claim in flight (a lock with no owner line) is a new claim:
+# held to the limit, that lock not counted, and left as it was when refused.
+echo 'max_in_progress: 1' >> .hermy.yml; mkdir .git/hermy/2 .worktrees/2
+t 1 "max_in_progress: a take of a claim in flight at the limit is refused" run claim 2 --take
+t 0 "max_in_progress: with the limit message" says 'max_in_progress (1).*1, owner me' run claim 2 --take
+t 0 "max_in_progress: leaving that lock as it was" test -z "$(ls -A .git/hermy/2 2>&1)"
+cp "$tmp/conf.mip" .hermy.yml; echo 'max_in_progress: 2' >> .hermy.yml
+t 0 "max_in_progress: 2 lets that take through" run claim 2 --take
+t 0 "max_in_progress: the lock then names the taker" holds "sess-a $$" .git/hermy/2/owner
+# An owner's session id is printed without its control characters, by status
+# and the refusal alike; the same session id still re-claims as its own.
+printf 'sess-\033e\r %s\n' "$(sh -c 'echo $$')" > .git/hermy/2/owner; mkdir .worktrees/3 # that shell has exited
+t 0 "status prints an owner's session id without its control characters" says '2=sess-e (gone)' run status
+t 0 "max_in_progress: and so does its refusal" says '2, owner sess-e (gone)' run claim 3
+t 0 "the same session id re-claims as its own" says 'already by this session' as $'sess-\033e\r' 1 claim 2
+rm -r .git/hermy/2; rmdir .worktrees/2 .worktrees/3; cp "$tmp/conf.mip" .hermy.yml
 t 0 "guard allows the owner's edit" guard "$repo/.worktrees/1/a.txt"
 ln -s ../../.hermy.yml .worktrees/1/cfg; ln .hermy.yml .worktrees/1/hard
 t 0 "guard asks on .hermy.yml through a symlink in the owner's worktree" asks "$repo/.worktrees/1/cfg"

@@ -601,6 +601,38 @@ mine() { [ "$sid" = "$me" ] || { [ -n "$pid" ] && [ "$pid" = "${HERMY_PID-}" ] &
 # a line written before start times or by 0.6.0, whose third field is local,
 # and $tk for one without ticks or with a fifth field not t and digits.
 owner() { own=$(cat "$root/.git/hermy/$1/owner" 2>/dev/null); read -r sid pid _ start tk _ <<<"$own"; [[ $tk =~ ^t[0-9]+$ ]] || tk=; }
+# Issue $1's owner as status names it, into o: me (mine), another session's
+# id with (running) or (gone) by its pid (alive), or unknown for a marker
+# from before locks or an owner line that names no session. The id is
+# printed without its control characters; mine compares it as written.
+whose() { owner "$1"; if [ -z "$sid" ]; then o=unknown; elif mine; then o=me; elif alive "$pid" "$start" "$tk"; then o="${sid//[[:cntrl:]]/} (running)"; else o="${sid//[[:cntrl:]]/} (gone)"; fi; }
+# max_in_progress, read as review_rounds is (not a positive whole number:
+# no limit): a claim of $issue, which has none here yet, is refused once
+# the claims here (locks and markers from before locks, as left counts
+# them, each with its worktree, as status lists them, since drop and sweep
+# end no claim without one; a gone owner's too, until dropped or swept)
+# reach it, naming each with its owner. A re-claim, a --take or a resume,
+# its lock and worktree there, adds none; a lock whose worktree is gone,
+# which create would make again, counts as a new claim, and so does a
+# --take of a lock with no owner line (a claim in flight), which claim
+# runs this for with $1 set, that lock not counted.
+# ponytail: per clone (.git/hermy), and counted before the lock is made:
+# another clone's or machine's claims reach this one only through the
+# tracker's label, which hermy never reads, and two claims racing for the
+# last slot both win. Upgrade path: count the tracker's in-progress issues
+# in the skill.
+limit() {
+  local cap r n o l="" c=0 me=${HERMY_SESSION-} own sid pid start tk
+  cap=$(cfg max_in_progress); cap=${cap#"${cap%%[!0]*}"}
+  case "$cap" in ''|*[!0-9]*) return 0 ;; esac; [ "${#cap}" -le 9 ] || return 0
+  [ -n "${1-}" ] || { { [ -e ".git/hermy/$issue" ] || [ -L ".git/hermy/$issue" ]; } && [ -d "$wt" ] && return 0; }
+  for r in .git/hermy/*; do
+    n=${r##*/}; case "$n" in swept|"$issue"|*[!A-Za-z0-9_-]*) continue ;; esac
+    { [ -e "$r" ] || [ -L "$r" ]; } && [ -d ".worktrees/$n" ] || continue
+    whose "$n"; c=$((c + 1)); l="$l${l:+; }$n, owner $o"
+  done
+  [ "$c" -lt "$cap" ] || die "issue $issue would be past max_in_progress ($cap), with $c claimed here: $l. Ship or drop one of them, or raise max_in_progress with /hermy:config, then run /hermy:start $issue again."
+}
 # This session's owner line; the UTC start only after a local one, so it
 # never lands in the third field, and the ticks only after a UTC start, so
 # they never land in the fourth, nor 0.6.0 reads them as its start.
@@ -688,9 +720,7 @@ if [ "${1-}" = status ]; then
     n=$(basename "$d"); [ -e ".git/hermy/$n" ] || continue
     b=$(cat ".git/hermy/$n.branch" 2>/dev/null); ws="$ws$n${b:+=$b} "
     b=$(cat ".git/hermy/$n.base" 2>/dev/null); [ -z "$b" ] || bases="$bases$n=$b "
-    owner "$n"
-    if [ -z "$sid" ]; then o=unknown; elif mine; then o=me; elif alive "$pid" "$start" "$tk"; then o="$sid (running)"; else o="$sid (gone)"; fi
-    owners="$owners$n=$o "
+    whose "$n"; owners="$owners$n=$o "
   done
   echo "root: $root"
   echo "config: $([ -f "$conf" ] && echo "$cname" || echo none)"
@@ -2293,7 +2323,7 @@ case "$cmd" in
     branch="${3-}"; [ -n "$branch" ] || die "usage: $self $cmd <issue> <branch> [base-issue]"
     [ -n "$src" ] || die "$cmd needs to run from its file, not stdin: the git hooks it installs run hermy by that path"
     [ "$branch" != "$base" ] || die "$base is the default branch, not an issue branch"
-    hookson
+    hookson; limit
     # The hermy the git hooks run: HERMY_EXEC, the launcher an adapter keeps
     # pointed at its current install, else this file. git runs them outside
     # any sandbox, so neither it nor any link on the way to its file may lie
@@ -2417,7 +2447,7 @@ case "$cmd" in
 
   claim)
     [ -d "$wt" ] || die "create the worktree first: $self create $issue <branch>"
-    hookson
+    hookson; limit
     lock=".git/hermy/$issue" me="${HERMY_SESSION-}" note="" own="" again=""
     # A marker from before claims were locks is a plain file: nobody owns it;
     # the claim replaces it. rm -f never removes the lock another session
@@ -2449,6 +2479,7 @@ case "$cmd" in
       if [ ! -s "$lock/owner" ]; then
         # A claim in flight, or one that died between its mkdir and its owner line.
         [ "${3-}" = --take ] || die "issue $issue is being claimed right now, or that claim died halfway: retry, or take it over with bash \"$0\" claim $issue --take"
+        limit take
       # A re-claim: the lock then names this session's current id and pid
       # (/clear changes the one, --resume the other); $own stays, for the trap.
       elif mine; then again=1
