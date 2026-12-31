@@ -27,6 +27,8 @@ holds() { read -r a b _ < "$2" && [ "$a $b" = "$1" ]; } # the owner line $2 name
 # payload names this run's session unless another is, and none when "" is;
 # the hook runs in that session's process: this one, or 1 for another session
 guard() { local s=${2-sess-a} p=1; [ "$s" != sess-a ] || p=$$; printf '{%s"tool_input":{"file_path":"%s"}}' "${s:+"\"session_id\":\"$s\","}" "$1" | CLAUDE_PID=${3-$p} run guard; }
+# subguard <issue> <agent> [agent_id inside tool_input]: an edit in that issue's worktree by that sub-agent of sess-a
+subguard() { printf '{"session_id":"sess-a","agent_id":"%s","tool_input":{"file_path":"%s","agent_id":"%s"}}' "$2" "$repo/.worktrees/$1/a.txt" "${3-}" | CLAUDE_PID=$$ run guard; }
 # wire <snap|trip> <id>: the Bash hooks, as Claude Code calls them; trip's
 # stdout, the block verdict it prints when it trips, kept in $tmp/trip.out
 wire() { if [ "$1" = trip ]; then printf '{"tool_use_id":"%s"}' "$2" | run trip > "$tmp/trip.out"; else printf '{"tool_use_id":"%s"}' "$2" | run "$1"; fi; }
@@ -107,12 +109,12 @@ t 0 "start stops on a brief's no policy path" grep -qF 'A brief that returns `no
 # named once in SKILL.md, on the line that carries its condition, and SKILL.md
 # stays under the size agreed in #515.
 bytes() { [ $(( $(wc -c < "$1") )) -lt "$2" ]; }
-t 0 "start's SKILL.md is under 29,000 bytes" bytes "$here/skills/start/SKILL.md" 29000
+t 0 "start's SKILL.md is under 28,000 bytes" bytes "$here/skills/start/SKILL.md" 28000
 once() { [ $(( $(grep -o "references/$2\.md" "$1" | wc -l) )) -eq 1 ] && grep -qF "→ read \`\${CLAUDE_PLUGIN_ROOT}/skills/start/references/$2.md\` and follow it" "$1"; }
 # The host fills in $issue and the rest in SKILL.md alone, never in a file read
 # later: a reference says what $issue stands for and holds no other of them.
 refvars() { grep -qF '`$issue` here stands for the id of the issue `start` runs on: nothing fills it in for this file.' "$1" && ! grep -qE '[$][{]?(CLAUDE_PLUGIN_ROOT|onto|base|ARGUMENTS)' "$1"; }
-for r in cover pr resume handoff ideas; do
+for r in cover pr resume handoff ideas parallel; do
   t 0 "start's references/$r.md exists" test -f "$here/skills/start/references/$r.md"
   t 0 "start names references/$r.md once, on the line carrying its condition" once "$here/skills/start/SKILL.md" "$r"
   t 0 "start's references/$r.md says what \$issue stands for and holds no other variable" refvars "$here/skills/start/references/$r.md"
@@ -215,7 +217,7 @@ swap() { m=$2 c=$3 r=${4-} awk 'BEGIN { m = ENVIRON["m"]; c = ENVIRON["c"]; r = 
 fb='`CLAUDE_PLUGIN_ROOT` unexpanded'
 barehermy() { r=$1; shift; for p in "$@"; do r=${r//"$p"/}; done; case "$r" in *hermy*) return 0;; esac; return 1; }
 fallback() { line=$(grep -F '`CLAUDE_PLUGIN_ROOT` unexpanded' "$1") || return 1; barehermy "$line" "${fok[@]}" && return 1; n=${1%/SKILL.md}; n=${n##*/}; n=${n%.md}; for w in "$pcond\`<plugin dir>\`, every $pq2; \`<plugin dir>\` is the directory holding this skill's \`skills/$n/SKILL.md\`, the hermy plugin's own install directory, $pdin" "$pbin$2\`" "$pcop" 'never a `bin/hermy`' ${3-}; do case "$line" in *"$w"*) ;; *) return 1;; esac; done; }
-for s in 'config status $ARGUMENTS' 'drop status $ARGUMENTS' 'migrate status' 'next status' 'onboard detect' 'refresh status' 'ship status $ARGUMENTS' 'start status $issue $onto $base `agents/`' 'triage status $ARGUMENTS'; do read -r n v a <<< "$s"; t 0 "skill $n carries the fallback for a host that does not inject" fallback "$here/skills/$n/SKILL.md" "$v" "$a"; done
+for s in 'config status $ARGUMENTS' 'drop status $ARGUMENTS' 'migrate status' 'next status' 'onboard detect' 'refresh status' 'ship status $ARGUMENTS' 'start status $issue $onto $base $ARGUMENTS `agents/`' 'triage status $ARGUMENTS'; do read -r n v a <<< "$s"; t 0 "skill $n carries the fallback for a host that does not inject" fallback "$here/skills/$n/SKILL.md" "$v" "$a"; done
 grep -vF '`CLAUDE_PLUGIN_ROOT` unexpanded' "$here/skills/next/SKILL.md" > "$tmp/next.md"
 t 1 "a skill that injects without the fallback fails it" fallback "$tmp/next.md" status
 sed '/`CLAUDE_PLUGIN_ROOT` unexpanded/s/'"'"' status`/'"'"' stat`/' "$here/skills/next/SKILL.md" > "$tmp/next.md"
@@ -570,6 +572,16 @@ leg() {
   t 2 "$tool: a Claude Code worktree is held to the same owner check" guard "$repo/.claude/worktrees/$n/a.txt" sess-b
   t 2 "$tool: and so is one in any case of worktrees/" guard "$repo/.claude/WorkTrees/$n/a.txt" sess-b
   t 2 "$tool: a session_id key inside tool_input does not name the editor" sh -c 'printf "{\"session_id\":\"sess-b\",\"tool_input\":{\"file_path\":\"%s\",\"session_id\":\"sess-a\"}}" "$1" | CLAUDE_PID=1 CLAUDE_PROJECT_DIR="$2" bash "$3/scripts/issue.sh" guard' _ "$repo/.worktrees/$n/a.txt" "$repo" "$here"
+  # The hold binds the sub-agent Claude Code names in the payload's top-level agent_id.
+  t 0 "$tool: claim --agent" run claim "$n" --agent
+  t 0 "$tool: a sub-agent's edit goes through" subguard "$n" ag-a
+  t 0 "$tool: and its agent_id is the one bound" grep -qx ag-a ".git/hermy/$n/agent"
+  t 2 "$tool: another sub-agent of the session is refused" subguard "$n" ag-b
+  t 2 "$tool: whatever agent_id its tool_input holds" subguard "$n" ag-b ag-a
+  t 0 "$tool: the main agent, with no agent_id, is not" guard "$repo/.worktrees/$n/a.txt"
+  t 0 "$tool: an agent_id that is no string is no sub-agent" sh -c 'printf "{\"session_id\":\"sess-a\",\"agent_id\":[1],\"tool_input\":{\"file_path\":\"%s\"}}" "$1" | CLAUDE_PID="$4" CLAUDE_PROJECT_DIR="$2" bash "$3/scripts/issue.sh" guard' _ "$repo/.worktrees/$n/a.txt" "$repo" "$here" "$$"
+  t 0 "$tool: claim ends the hold" run claim "$n"
+  t 0 "$tool: and that sub-agent edits" subguard "$n" ag-b
   t 0 "$tool: a hook payload without session_id is not held to it" guard "$repo/.worktrees/$n/a.txt" ""
   t 0 "$tool: guard allows the owner's process under a new session id (/clear)" guard "$repo/.worktrees/$n/a.txt" sess-b $$
   t 0 "$tool: and moves the lock to that session id" holds "sess-b $$" ".git/hermy/$n/owner"

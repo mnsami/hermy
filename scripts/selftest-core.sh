@@ -1117,6 +1117,56 @@ t 0 "max_in_progress: and so does its refusal" says '2, owner sess-e (gone)' run
 t 0 "the same session id re-claims as its own" says 'already by this session' as $'sess-\033e\r' 1 claim 2
 rm -r .git/hermy/2; rmdir .worktrees/2 .worktrees/3; cp "$tmp/conf.mip" .hermy.yml
 t 0 "guard allows the owner's edit" guard "$repo/.worktrees/1/a.txt"
+# The hold: claim --agent leaves the worktree waiting for a sub-agent, the
+# first that edits there is bound, and every other one is refused.
+hf=.git/hermy/1/agent
+gag() { printf '{"session":"%s","agent":"%s","paths":["%s"]}' "${3-sess-a}" "$1" "$repo/${2-.worktrees/1/a.txt}" | run guard; }
+bound() { [ "$(cat "$hf")" = "$1" ]; }
+t 0 "hold: a claim without --agent holds no agent" gag ag-x
+t 1 "hold: and records none" test -e "$hf"
+t 0 "hold: status lists no hold" says '^agents: $' run status
+t 0 "hold: claim --agent by the owner" run claim 1 --agent
+t 0 "hold: leaves an empty agent file" test -f "$hf" -a ! -s "$hf"
+t 0 "hold: status shows it waiting" says '^agents: 1=waiting $' run status
+t 0 "hold: the session's own agent edits while it waits" gag ""
+t 0 "hold: a payload with no agent key too" guard "$repo/.worktrees/1/a.txt"
+t 0 "hold: and binds nothing" bound ""
+t 2 "hold: an edit refused for its path" gag ag-b README.md
+t 0 "hold: binds nothing" bound ""
+t 0 "hold: the first sub-agent's edit goes through" gag ag-a
+t 0 "hold: and binds the worktree to it" bound ag-a
+t 0 "hold: its next edit too" gag ag-a
+t 2 "hold: another sub-agent is refused" gag ag-b
+t 0 "hold: naming the issue and the bound agent" says 'issue 1 is held to sub-agent ag-a' gag ag-b
+t 0 "hold: which stays bound" bound ag-a
+t 0 "hold: the session's own agent still edits" gag ""
+t 0 "hold: status names the bound agent" says '^agents: 1=ag-a $' run status
+cp .hermy.yml "$tmp/hold.yml"; echo 'guard: warn' >> .hermy.yml
+t 0 "hold: under guard: warn another sub-agent goes through" gag ag-b
+t 0 "hold: with the refusal as a note" eval 'gag ag-b | jq -e ".hermy == \"note\" and (.text | contains(\"held to sub-agent ag-a\"))"'
+t 0 "hold: and does not take the hold" bound ag-a
+cp "$tmp/hold.yml" .hermy.yml
+t 1 "hold: another session cannot arm it" as sess-b 1 claim 1 --agent
+t 1 "hold: --agent and --take do not combine" run claim 1 --agent --take
+t 1 "hold: in either order" run claim 1 --take --agent
+t 0 "hold: none of them changed it" bound ag-a
+t 0 "hold: claim --agent again" run claim 1 --agent
+t 0 "hold: drops the bound agent" bound ""
+t 0 "hold: and another one is bound" gag ag-b
+t 2 "hold: the first is refused then" gag ag-a
+printf '%0129d' 0 > "$hf"; t 2 "hold: a record longer than any id matches no agent" gag "$(printf '%0128d' 0)"
+rm "$hf"; ln -s "$tmp/none" "$hf"
+t 0 "hold: a link at agent is no hold" gag ag-a
+t 1 "hold: and is not written through" test -e "$tmp/none"
+t 0 "hold: claim --agent replaces it" run claim 1 --agent
+t 0 "hold: with a plain file" test -f "$hf" -a ! -L "$hf"
+mkdir .worktrees/2 .git/hermy/2; cp .git/hermy/1/owner .git/hermy/2/owner; : > .git/hermy/2/agent; ln -s ../2 .worktrees/1/two
+echo ag-b > .git/hermy/2/agent; t 2 "hold: an edit through a link is held in the worktree it lands in" gag ag-a .worktrees/1/two/x
+t 0 "hold: and binds neither" bound ""
+rm .worktrees/1/two; rm -r .worktrees/2 .git/hermy/2
+gag ag-a >/dev/null; t 0 "hold: a plain claim by the owner" run claim 1
+t 1 "hold: ends the hold" test -e "$hf"
+t 0 "hold: so any sub-agent edits again" gag ag-b
 ln -s ../../.hermy.yml .worktrees/1/cfg; ln .hermy.yml .worktrees/1/hard
 t 0 "guard asks on .hermy.yml through a symlink in the owner's worktree" asks "$repo/.worktrees/1/cfg"
 t 0 "guard asks on .hermy.yml through a hard link in the owner's worktree" asks "$repo/.worktrees/1/hard"
