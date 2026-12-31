@@ -50,7 +50,7 @@ Decided by the user: the lead arms a claim, the next sub-agent to edit there is 
 - Only Edit/Write/NotebookEdit are held; a sub-agent's shell writes inside another worktree are not, as for sessions today.
 - The Bash-tool verbs carry no agent id, so `push`, `state` and `claim --agent` cannot tell the lead from a sub-agent: one can re-arm a claim.
 - An armed claim binds whichever sub-agent edits there first. A mis-aimed agent takes it, and the right one is then refused, which the lead sees.
-- The lead itself is never held, nor a host whose payload names no agent (Copilot CLI's field is not measured).
+- The lead itself is never held, nor a host whose payload names no agent (Copilot CLI's names it as Claude Code's does, in `agent_id`; measured on 1.0.116).
 
 ## Parallel start
 

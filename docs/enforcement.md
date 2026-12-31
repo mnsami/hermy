@@ -141,7 +141,10 @@ On Copilot CLI:
 - A shell command started in the background (an async shell call) fires the tripwire when it starts, so what it
   writes later goes unseen, as a background command does on Claude Code. Copilot 1.0.115 headless has no tool to
   write input to a running shell.
-- The hooks run for a sub-agent's calls too.
+- The hooks run for a sub-agent's calls too. Their payload carries the sub-agent's id as `agent_id`, which the
+  session's own calls lack, and as `session_id` in place of the session's, which moves to `parent_agent_id` (measured
+  on 1.0.116). The hold on a worktree reads `agent_id`, as on Claude Code. A claim that names a session would refuse
+  a sub-agent as another session, but one taken on Copilot names none (below).
 - Under `--sandbox` the hooks run inside the sandbox, and a shell command can write `.git/hooks` and `.git/config`.
 - There is no session start hook, so the git hooks run the `bin/hermy` of the install that last ran `/hermy:start`.
 - Copilot's edit tool writes `.claude/` with no prompt, settings files included. Copilot reads hooks from
@@ -306,8 +309,10 @@ A `PreToolUse` hook on Edit, Write and NotebookEdit.
   - A sub-agent's shell writes in another worktree, as with another session's.
   - `push`, `state` and `claim --agent` run by a sub-agent. A shell command names no agent, so one can arm a claim again.
   - A sub-agent sent to the wrong worktree that edits there first. It takes the hold, and the right one is refused.
-    Of two whose first edits come at the same moment, both go through and one is bound.
-  - The session's own agent, which is never held, or a host whose hook names no agent. Copilot CLI's is not measured.
+    Of two whose first edits come at the same moment, both can go through and one is bound.
+  - The session's own agent, which is never held, or a host whose hook names no agent.
+- Copilot CLI's hooks name the sub-agent in the same field as Claude Code's, `agent_id`, so the hold works there too
+  (measured on Copilot CLI 1.0.116, headless).
 - A skill that runs in a forked context (`context: fork`) inside a sub-agent is another agent to the guard:
   its edits carry an `agent_id` of their own, while those of a skill run inline carry the sub-agent's
   (measured on Claude Code 2.1.358, headless). In a held worktree they are refused, or take the hold when they come

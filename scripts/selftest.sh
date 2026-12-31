@@ -1272,12 +1272,23 @@ cophook() { local v=$1 p=$2; eval "set -- $(jq -r --arg v "$v" --arg r "$here" '
 # its tool_input string; each with cwd, session_id and tool_use_id.
 cwrite() { jq -cn --arg p "$1" --arg c "$repo" '{tool_name: "Write", tool_input: {path: $p, file_text: "x"}, cwd: $c, session_id: "sess-a", tool_use_id: "cw"}'; }
 cedit() { jq -cn --arg p "$1" --arg c "$repo" '{tool_name: "Edit", tool_input: {path: $p, old_str: "hi", new_str: "ho"}, cwd: $c, session_id: "sess-a", tool_use_id: "ce"}'; }
+# csub <agent> <path>: a sub-agent's Write there, as Copilot CLI 1.0.116 sends
+# it: agent_id, the same id as session_id, and the session's as parent_agent_id.
+csub() { cwrite "$2" | jq -c --arg a "$1" '.agent_id = $a | .parent_agent_id = .session_id | .session_id = $a'; }
 cpatch() { jq -cn --arg p "$(printf '*** Begin Patch\r\n*** Update File: %s\r\n@@\r\n-hi\r\n+ho\r\n*** End Patch\r\n' "$1")" --arg c "$repo" '{tool_name: "Edit", tool_input: $p, cwd: $c, session_id: "sess-a", tool_use_id: "cp"}'; }
 mkdir -p .worktrees/78 .git/hermy/78 && echo "sess-a $$" > .git/hermy/78/owner # claimed by this session
 t 2 "copilot: a Write outside any worktree is refused" cophook guard "$(cwrite "$repo/README.md")"
 t 0 "copilot: a Write in the claimed worktree passes" cophook guard "$(cwrite "$repo/.worktrees/78/a.txt")"
 t 2 "copilot: an Edit outside any worktree is refused" cophook guard "$(cedit "$repo/README.md")"
 t 0 "copilot: an Edit in the claimed worktree passes" cophook guard "$(cedit "$repo/.worktrees/78/a.txt")"
+# A claim taken on Copilot names no session, and the hold is by agent_id.
+echo " " > .git/hermy/78/owner; : > .git/hermy/78/agent
+t 0 "copilot: a sub-agent's Write in a worktree armed for one passes" cophook guard "$(csub ag-a "$repo/.worktrees/78/a.txt")"
+t 0 "copilot: and binds the worktree to its agent_id" grep -qx ag-a .git/hermy/78/agent
+t 2 "copilot: another sub-agent's is refused" cophook guard "$(csub ag-b "$repo/.worktrees/78/a.txt")"
+t 0 "copilot: naming the bound one" grep -q 'held to sub-agent ag-a' "$tmp/cop.err"
+t 0 "copilot: the main agent's, with no agent_id, passes" cophook guard "$(cwrite "$repo/.worktrees/78/a.txt")"
+rm .git/hermy/78/agent; echo "sess-a $$" > .git/hermy/78/owner
 t 2 "copilot: an apply_patch of README.md is refused" cophook guard "$(cpatch README.md)"
 t 0 "copilot: an apply_patch in the claimed worktree passes, its CRs trimmed" cophook guard "$(cpatch .worktrees/78/a.txt)"
 t 2 "copilot: an apply_patch string naming no file is refused" cophook guard "$(jq -cn --arg c "$repo" '{tool_name: "Edit", tool_input: "*** Begin Patch\n*** End Patch", cwd: $c, session_id: "sess-a"}')"
