@@ -1185,8 +1185,28 @@ t 0 "hold: the link was there before the bind" test -e "$tmp/swapped"
 t 0 "hold: its target is left as it was" grep -qx keep "$tmp/swapto"
 t 0 "hold: a plain file holding the agent is in its place" test ! -L "$hf"
 t 0 "hold: and binds it" bound ag-a
+# A bind that cannot be written leaves the worktree armed, not without a hold.
 run claim 1 --agent >/dev/null
-mkdir .worktrees/2 .git/hermy/2; cp .git/hermy/1/owner .git/hermy/2/owner; : > .git/hermy/2/agent; ln -s ../2 .worktrees/1/two
+mkdir "$tmp/nomv"; printf '#!/bin/sh\nexit 1\n' > "$tmp/nomv/mv"; chmod +x "$tmp/nomv/mv"
+PATH="$tmp/nomv:$PATH" t 2 "hold: an edit whose bind cannot be written is refused" gag ag-a
+t 0 "hold: and the claim stays armed" test -f "$hf" -a ! -s "$hf"
+t 0 "hold: with no file aside" test -z "$(find .git/hermy/1 -name '.agent.*')"
+# after <issue> <command>: the head guard reads that issue's hold with runs the
+# command once it has read it: what another process does before the bind.
+after() { printf '#!/bin/sh\n%s "$@"; r=$?\ncase "$*" in */%s/agent) %s ;; esac\nexit $r\n' "$(command -v head)" "$1" "$2" > "$tmp/swap/head"; }
+after 1 "rm -f '$repo/$hf'"
+PATH="$tmp/swap:$PATH" t 0 "hold: an edit while a plain claim ends the hold goes through" gag ag-a
+t 1 "hold: and does not bring the hold back" test -e "$hf"
+run claim 1 --agent >/dev/null
+mkdir .worktrees/2 .git/hermy/2; cp .git/hermy/1/owner .git/hermy/2/owner; : > .git/hermy/2/agent
+after 2 "echo ag-b > '$repo/.git/hermy/2/agent'"
+PATH="$tmp/swap:$PATH" t 2 "hold: an edit in two worktrees, another sub-agent taking the second meanwhile" mixed ag-a .worktrees/2/a.txt
+t 0 "hold: binds the first to none" bound ""
+t 0 "hold: and leaves the second to that one" grep -qx ag-b .git/hermy/2/agent
+: > .git/hermy/2/agent; cp .hermy.yml "$tmp/hold.yml"; echo 'guard: warn' >> .hermy.yml
+warned() { printf '{"session":"sess-a","agent":"ag-a","paths":["%s","%s"]}' "$repo/README.md" "$repo/.worktrees/2/a.txt" | run guard; }
+PATH="$tmp/swap:$PATH" t 0 "hold: under guard: warn that refusal and another path's are one note" eval 'warned | jq -se "length == 1 and .[0].hermy == \"note\" and (.[0].text | contains(\"main checkout\") and contains(\"held to sub-agent ag-b\"))"'
+cp "$tmp/hold.yml" .hermy.yml; : > .git/hermy/2/agent; ln -s ../2 .worktrees/1/two
 echo ag-b > .git/hermy/2/agent; t 2 "hold: an edit through a link is held in the worktree it lands in" gag ag-a .worktrees/1/two/x
 t 0 "hold: and binds neither" bound ""
 rm .worktrees/1/two; rm -r .worktrees/2 .git/hermy/2

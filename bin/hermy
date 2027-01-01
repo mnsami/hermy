@@ -605,16 +605,16 @@ mine() { [ "$sid" = "$me" ] || { [ -n "$pid" ] && [ "$pid" = "${HERMY_PID-}" ] &
 # a line written before start times or by 0.6.0, whose third field is local,
 # and $tk for one without ticks or with a fifth field not t and digits.
 owner() { own=$(cat "$root/.git/hermy/$1/owner" 2>/dev/null); read -r sid pid _ start tk _ <<<"$own"; [[ $tk =~ ^t[0-9]+$ ]] || tk=; }
-# Makes line $2 the owner file of lock directory $1: written aside to a new
-# file, then renamed over owner, so a link there is replaced, never written
-# through, and no reader finds the file empty or gone. mv's -T (GNU, BusyBox)
-# or -h (BSD, macOS): without it a link to a directory takes the file inside,
-# so a mv with neither (an old BusyBox) runs only where owner is none.
-# A failure leaves owner as it was.
+# Makes line $2 the owner file, or the one $3 names (agent), of lock directory
+# $1: written aside to a new file, then renamed over it, so a link there is
+# replaced, never written through, and no reader finds the file empty or gone.
+# mv's -T (GNU, BusyBox) or -h (BSD, macOS): without it a link to a directory
+# takes the file inside, so a mv with neither (an old BusyBox) runs only where
+# the file is none. A failure leaves the file as it was.
 setowner() {
-  local n="$1/.owner.$$"
-  { [ -L "$1/owner" ] || [ ! -d "$1/owner" ]; } && rm -f "$n" && (set -C; printf '%s\n' "$2" > "$n") &&
-    { mv -fT "$n" "$1/owner" || mv -fh "$n" "$1/owner" || { [ ! -d "$1/owner" ] && mv -f "$n" "$1/owner"; }; } || { rm -f "$n"; return 1; }
+  local f="$1/${3-owner}" n="$1/.${3-owner}.$$"
+  { [ -L "$f" ] || [ ! -d "$f" ]; } && rm -f "$n" && (set -C; printf '%s\n' "$2" > "$n") &&
+    { mv -fT "$n" "$f" || mv -fh "$n" "$f" || { [ ! -d "$f" ] && mv -f "$n" "$f"; }; } || { rm -f "$n"; return 1; }
 } 2>/dev/null
 # Issue $1's owner as status names it, into o: me (mine), another session's
 # id with (running) or (gone) by its pid (alive), or unknown for a marker
@@ -847,16 +847,18 @@ if [ "${1-}" = guard ]; then
   other() { die "the worktree of issue $1 is held to sub-agent ${ha//[!A-Za-z0-9_-]/}, and this edit is sub-agent $ag's. Edit only in the worktree you were sent to. If that is issue $1's, stop and say so to the agent that started you: it holds the worktree to you with claim $1 --agent."; }
   # What an edit the guard allows writes: the hold of each issue in bind, then
   # the owner line of each in moves. Hold and owner are read again first,
-  # since an edit naming several paths read them seconds ago. As setowner, neither write
-  # goes through a link swapped in since: the file goes, and a link made after
-  # the rm fails the write.
+  # since an edit naming several paths read them seconds ago: every hold before
+  # the first is written, so one another sub-agent took since binds none. Both
+  # go through setowner, so neither write goes through a link swapped in since.
+  # A hold a plain claim ended since (nothing at agent) is not made again.
   bind=() moves=()
   settle() {
     local x l seen=/
+    for x in ${bind[@]+"${bind[@]}"}; do ! hold "$x" || [ "${ha:-$ag}" = "$ag" ] || other "$x"; done
     for x in ${bind[@]+"${bind[@]}"}; do
       case "$seen" in */"$x"/*) continue ;; esac; seen="$seen$x/"
-      ! hold "$x" || [ "${ha:-$ag}" = "$ag" ] || other "$x"
-      l="$root/.git/hermy/$x/agent"; { rm -f "$l" && (set -C; printf '%s\n' "$ag" > "$l"); } 2>/dev/null || die "could not hold the worktree of issue $x to sub-agent $ag"
+      l="$root/.git/hermy/$x"; [ -e "$l/agent" ] || [ -L "$l/agent" ] || continue
+      setowner "$l" "$ag" agent || die "could not hold the worktree of issue $x to sub-agent $ag"
     done
     [ "${#moves[@]}" -gt 0 ] || return 0
     ml=$(myline) seen=/
@@ -903,7 +905,12 @@ if [ "${1-}" = guard ]; then
     # replace them.
     [ -z "$ask" ] || [ "${HERMY_ASK-}" != 0 ] || die "$ask This host cannot ask, so hermy refuses it.${notes:+ $notes}"
     [ -z "$ask" ] || { emit "$(jqh -cn --arg t "$ask${notes:+ $notes}" '{hermy:"ask",text:$t}')"; exit 0; }
-    [ "${#bind[@]}${#moves[@]}" = 00 ] || { who || die "the edit guard could not read the hook payload with jq"; (warnmode edit; settle) || exit 2; }
+    [ "${#bind[@]}${#moves[@]}" = 00 ] || {
+      who || die "the edit guard could not read the hook payload with jq"
+      # Under guard: warn a refusal here is a note, joined to the paths' own.
+      x=$(warnmode edit; note() { printf '%s\n' "$*"; }; settle) || exit 2
+      notes="$notes${x:+${notes:+ }$x}"
+    }
     [ -z "$notes" ] || emit "$(jqh -cn --arg t "$notes" '{hermy:"note",text:$t}')"
     exit 0
   fi
