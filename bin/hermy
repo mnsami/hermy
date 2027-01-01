@@ -605,6 +605,17 @@ mine() { [ "$sid" = "$me" ] || { [ -n "$pid" ] && [ "$pid" = "${HERMY_PID-}" ] &
 # a line written before start times or by 0.6.0, whose third field is local,
 # and $tk for one without ticks or with a fifth field not t and digits.
 owner() { own=$(cat "$root/.git/hermy/$1/owner" 2>/dev/null); read -r sid pid _ start tk _ <<<"$own"; [[ $tk =~ ^t[0-9]+$ ]] || tk=; }
+# Makes line $2 the owner file of lock directory $1: written aside to a new
+# file, then renamed over owner, so a link there is replaced, never written
+# through, and no reader finds the file empty or gone. mv's -T (GNU, BusyBox)
+# or -h (BSD, macOS): without it a link to a directory takes the file inside,
+# so a mv with neither (an old BusyBox) runs only where owner is none.
+# A failure leaves owner as it was.
+setowner() {
+  local n="$1/.owner.$$"
+  { [ -L "$1/owner" ] || [ ! -d "$1/owner" ]; } && rm -f "$n" && (set -C; printf '%s\n' "$2" > "$n") &&
+    { mv -fT "$n" "$1/owner" || mv -fh "$n" "$1/owner" || { [ ! -d "$1/owner" ] && mv -f "$n" "$1/owner"; }; } || { rm -f "$n"; return 1; }
+} 2>/dev/null
 # Issue $1's owner as status names it, into o: me (mine), another session's
 # id with (running) or (gone) by its pid (alive), or unknown for a marker
 # from before locks or an owner line that names no session. The id is
@@ -830,8 +841,36 @@ if [ "${1-}" = guard ]; then
   # strips trailing ones, so a path ends in an x it then drops, here and from
   # phys and inroot below (abspath's own line ends in a newline).
   readin
+  # The payload's sub-agent, which holds no /, and session, in one jq.
+  who() { me=$(jqh -r '"\(.agent // "")/\(.session // "")"' <<<"$in") && ag=${me%%/*} me=${me#*/}; }
+  # Refuses sub-agent $ag's edit in issue $1's worktree, held to $ha.
+  other() { die "the worktree of issue $1 is held to sub-agent ${ha//[!A-Za-z0-9_-]/}, and this edit is sub-agent $ag's. Edit only in the worktree you were sent to. If that is issue $1's, stop and say so to the agent that started you: it holds the worktree to you with claim $1 --agent."; }
+  # What an edit the guard allows writes: the hold of each issue in bind, then
+  # the owner line of each in moves. Hold and owner are read again first,
+  # since an edit naming several paths read them seconds ago. As setowner, neither write
+  # goes through a link swapped in since: the file goes, and a link made after
+  # the rm fails the write.
+  bind=() moves=()
+  settle() {
+    local x l seen=/
+    for x in ${bind[@]+"${bind[@]}"}; do
+      case "$seen" in */"$x"/*) continue ;; esac; seen="$seen$x/"
+      ! hold "$x" || [ "${ha:-$ag}" = "$ag" ] || other "$x"
+      l="$root/.git/hermy/$x/agent"; { rm -f "$l" && (set -C; printf '%s\n' "$ag" > "$l"); } 2>/dev/null || die "could not hold the worktree of issue $x to sub-agent $ag"
+    done
+    [ "${#moves[@]}" -gt 0 ] || return 0
+    ml=$(myline) seen=/
+    for x in "${moves[@]}"; do
+      case "$seen" in */"$x"/*) continue ;; esac; seen="$seen$x/"
+      owner "$x"; [ -z "$sid" ] || ! mine || setowner "$root/.git/hermy/$x" "$ml" || :
+    done
+  }
   # An edit naming several paths is held on each: guard runs itself once per
   # path, and the first refusal, else the asks as one, else the notes, win.
+  # A path's run (guard kept) writes nothing: it prints each issue it would
+  # bind or move as bind/<issue>/ or move/<issue>/ (an issue holds no /), and
+  # the writes come once every path has passed, none on an ask, which may be
+  # denied (the next edit makes them).
   # Each child costs a process and its walk, so an edit naming more than 64
   # paths is refused before any starts, and one whose paths are not all
   # checked within the guard's seconds ($gdl) once they are up, in warn mode
@@ -851,8 +890,12 @@ if [ "${1-}" = guard ]; then
       [ "$c" -ne 2 ] || exit 2
       [ "$c" -eq 0 ] || die "the edit guard failed on path $((i+1)) of $n (exit $c)"
       if [ -n "$o" ]; then
-        k=$(jqh -r '.hermy // ""' <<<"$o") && t=$(jqh -r '.text // ""' <<<"$o") || k=""
-        case "$k" in ask) ask="${ask:+$ask }$t" ;; note) notes="${notes:+$notes }$t" ;; *) die "the edit guard could not read its verdict on path $((i+1)) of $n" ;; esac
+        k="" t=""
+        case "$o" in
+          bind/*|move/*) k=ok; while [ -n "$o" ]; do x=${o#*/} x=${x%%/*}; case "$o" in bind/*) bind+=("$x") ;; *) moves+=("$x") ;; esac; o=${o#*/} o=${o#*/}; done ;;
+          *) k=$(jqh -r '.hermy // ""' <<<"$o") && t=$(jqh -r '.text // ""' <<<"$o") || k="" ;;
+        esac
+        case "$k" in ok) ;; ask) ask="${ask:+$ask }$t" ;; note) notes="${notes:+$notes }$t" ;; *) die "the edit guard could not read its verdict on path $((i+1)) of $n" ;; esac
       fi
       i=$((i+1))
     done
@@ -860,11 +903,11 @@ if [ "${1-}" = guard ]; then
     # replace them.
     [ -z "$ask" ] || [ "${HERMY_ASK-}" != 0 ] || die "$ask This host cannot ask, so hermy refuses it.${notes:+ $notes}"
     [ -z "$ask" ] || { emit "$(jqh -cn --arg t "$ask${notes:+ $notes}" '{hermy:"ask",text:$t}')"; exit 0; }
+    [ "${#bind[@]}${#moves[@]}" = 00 ] || { who || die "the edit guard could not read the hook payload with jq"; (warnmode edit; settle) || exit 2; }
     [ -z "$notes" ] || emit "$(jqh -cn --arg t "$notes" '{hermy:"note",text:$t}')"
     exit 0
   fi
-  # One jq for the agent, which holds no /, and the session after it.
-  me=$(jqh -r '"\(.agent // "")/\(.session // "")"' <<<"$in") && ag=${me%%/*} me=${me#*/} &&
+  who &&
     f=$(jqh -j '.paths[0] // empty' <<<"$in" && printf x) &&
     cwd=$(jqh -j '.cwd // empty' <<<"$in" && printf x) || die "the edit guard could not read the hook payload with jq"
   f=${f%x} cwd=${cwd%x}
@@ -1056,12 +1099,11 @@ if [ "${1-}" = guard ]; then
   done
   warnmode edit
   case "$f" in */../*) die "refusing a path containing '..': $f" ;; esac
-  agent="${HERMY_AGENT_DIR-}" bind=()
+  agent="${HERMY_AGENT_DIR-}"
   # held <path> <root>: dies unless an edit of <path>, read against <root>,
   # may go ahead.
   held() {
     local f=$1 root=$2 issue=""
-    move=""
     case "$f" in
       "$root"/.worktrees/*) issue="${f#"$root"/.worktrees/}" ;;
       "$root"/*)
@@ -1090,16 +1132,16 @@ if [ "${1-}" = guard ]; then
     # The owner's edit from a new session id (/clear) or process (--resume)
     # moves the lock along, as its re-claim would: a pid left behind reads
     # as a dead owner to every other session. Only once every reading below
-    # allows the edit, so $move names the issue whose owner line moves.
-    [ -z "$sid" ] || [ -z "$me" ] || [ "$own" = "$(myline)" ] || move=$issue
+    # allows the edit (settle).
+    [ -z "$sid" ] || [ -z "$me" ] || [ "$own" = "$(myline)" ] || moves+=("$issue")
     # A held worktree takes one sub-agent's edits: the first to edit there,
-    # bound below as the owner line moves. The session's own agent, or a host
+    # bound in settle as the owner line moves. The session's own agent, or a host
     # that names none, is not held.
     # ponytail: two sub-agents whose first edits race can both pass, and the
     # last one written is bound; claim --agent again re-arms it.
     if [ -n "$ag" ] && hold "$issue"; then
       if [ -z "$ha" ]; then bind+=("$issue")
-      elif [ "$ha" != "$ag" ]; then die "the worktree of issue $issue is held to sub-agent ${ha//[!A-Za-z0-9_-]/}, and this edit is sub-agent $ag's. Edit only in the worktree you were sent to. If that is issue $issue's, stop and say so to the agent that started you: it holds the worktree to you with claim $issue --agent."; fi
+      elif [ "$ha" != "$ag" ]; then other "$issue"; fi
     fi
   }
   # Claude Code hands the hooks the physical project dir, while a path may
@@ -1111,18 +1153,12 @@ if [ "${1-}" = guard ]; then
   # against the physical root, $p), unless it repeats a spelling held
   # already. A path either walk cannot follow was refused above, in both
   # modes.
-  held "$f" "$root"; m=$move
-  [ "$g" = "$f" ] && [ "$pr" = "$root" ] || held "$g" "$pr"; n=$move
+  held "$f" "$root"
+  [ "$g" = "$f" ] && [ "$pr" = "$root" ] || held "$g" "$pr"
   [ "$p" = "$g" ] || { [ "$p" = "$f" ] && [ "$pr" = "$root" ]; } || held "$p" "$pr"
-  # As claim writes owner: a link swapped in since hold read the file goes,
-  # and one made after the rm fails the write, so neither is written through.
-  for x in ${bind[@]+"${bind[@]}"}; do l="$root/.git/hermy/$x/agent"; { rm -f "$l" && (set -C; printf '%s\n' "$ag" > "$l"); } 2>/dev/null || die "could not hold the worktree of issue $x to sub-agent $ag"; done
-  # The line is built before any owner file is truncated, so none sits
-  # empty, a claim in flight to another session, while ps runs.
-  [ -z "$m$n$move" ] || ml=$(myline)
-  [ -z "$m" ] || printf '%s\n' "$ml" > "$root/.git/hermy/$m/owner" 2>/dev/null
-  [ -z "$n" ] || [ "$n" = "$m" ] || printf '%s\n' "$ml" > "$root/.git/hermy/$n/owner" 2>/dev/null
-  [ -z "$move" ] || [ "$move" = "$m" ] || [ "$move" = "$n" ] || printf '%s\n' "$ml" > "$root/.git/hermy/$move/owner" 2>/dev/null
+  [ "${2-}" = kept ] || { settle; exit 0; }
+  for x in ${bind[@]+"${bind[@]}"}; do printf 'bind/%s/' "$x"; done
+  for x in ${moves[@]+"${moves[@]}"}; do printf 'move/%s/' "$x"; done
   exit 0
 fi
 # Path $1, physical, is where hermy keeps worktrees: under .worktrees/<issue>/
@@ -2518,10 +2554,8 @@ case "$cmd" in
       else die "issue $issue is claimed by session $sid (pid $pid, running). To take it over deliberately: bash \"$0\" claim $issue --take"
       fi
       # A claim whose owner line cannot be written leaves no lock behind; a
-      # takeover that fails hands the lock back to its owner as it was.
-      trap 'if [ -n "$own" ]; then echo "$own" > "$lock/owner"; else rm -rf "$lock"; fi' EXIT
-      printf '%s\n' "$ml" > "$lock/owner" || die "could not record the claim"
-      trap - EXIT
+      # takeover that fails leaves the lock its owner's, as it was (setowner).
+      setowner "$lock" "$ml" || { [ -n "$own" ] || rm -rf "$lock"; die "could not record the claim"; }
     fi
     # The hold: armed anew with --agent, whichever sub-agent had it, else gone.
     rm -f "$lock/agent" && { [ "${3-}" != --agent ] || (set -C; : > "$lock/agent"); } || die "issue $issue is claimed, but the hold on its worktree could not be set: $lock/agent"

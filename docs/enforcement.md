@@ -301,7 +301,7 @@ A `PreToolUse` hook on Edit, Write and NotebookEdit.
 
 - Before each one that edits, it arms the issue's claim (`claim <issue> --agent`).
   The first sub-agent that edits in that worktree is bound to it. The edit guard refuses every other one there,
-  naming the issue and the bound sub-agent.
+  naming the issue and the bound sub-agent. An edit naming several files binds it only when every file passes.
 - Arming again drops the bound sub-agent. A plain `claim`, which every `/hermy:start <issue>` runs, ends the hold.
 - `hermy status` shows each hold under `agents`: the sub-agent's id, or `waiting`.
 - A claim that was never armed is held to its session alone.

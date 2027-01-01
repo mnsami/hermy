@@ -1154,6 +1154,18 @@ t 0 "hold: none of them changed it" bound ag-a
 two() { printf '{"session":"sess-a","agent":"%s","paths":["%s","%s"]}' "$1" "$repo/.worktrees/1/a.txt" "$repo/.worktrees/1/b.txt" | run guard; }
 t 0 "hold: an edit naming two paths is the bound agent's to make" two ag-a
 t 2 "hold: and no other one's" two ag-b
+# An edit naming several paths binds, and moves the owner line, only once
+# every path has passed.
+mixed() { printf '{"session":"sess-a","agent":"%s","paths":["%s","%s"]}' "$1" "$repo/.worktrees/1/a.txt" "$repo/${2-README.md}" | run guard; }
+run claim 1 --agent >/dev/null; cp .git/hermy/1/owner "$tmp/owner1"
+HERMY_PID=1 t 2 "hold: an edit naming a path in the worktree and a refused one" mixed ag-x
+t 0 "hold: binds nothing" bound ""
+t 0 "hold: and leaves the owner line where it was" cmp -s .git/hermy/1/owner "$tmp/owner1"
+t 0 "hold: one the guard asks about" eval 'mixed ag-x .hermy.yml | jq -e ".hermy == \"ask\""'
+t 0 "hold: binds nothing either" bound ""
+HERMY_PID=1 t 0 "hold: one whose every path passes" two ag-a
+t 0 "hold: binds its agent" bound ag-a
+t 0 "hold: and moves the owner line" holds "sess-a 1" .git/hermy/1/owner
 t 0 "hold: claim --agent again" run claim 1 --agent
 t 0 "hold: drops the bound agent" bound ""
 t 0 "hold: and another one is bound" gag ag-b
@@ -1181,6 +1193,32 @@ rm .worktrees/1/two; rm -r .worktrees/2 .git/hermy/2
 gag ag-a >/dev/null; t 0 "hold: a plain claim by the owner" run claim 1
 t 1 "hold: ends the hold" test -e "$hf"
 t 0 "hold: so any sub-agent edits again" gag ag-b
+# No write of the owner line goes through a link at owner: it is replaced by
+# a plain file, its target left as it was. A takeover that cannot write leaves
+# the owner as it was, the link included.
+of=.git/hermy/1/owner; gone=$(sh -c 'echo $$') # that shell has exited
+# olink <line>: owner is a link to a file holding that line
+olink() { echo "$1" > "$tmp/oto"; cp "$tmp/oto" "$tmp/oto.was"; rm -f "$of"; ln -s "$tmp/oto" "$of"; }
+kept() { [ ! -L "$of" ] && holds "sess-a $$" "$of" && cmp -s "$tmp/oto" "$tmp/oto.was"; }
+olink "sess-a 1"; t 0 "owner: an edit that moves the line, a link at owner" guard "$repo/.worktrees/1/a.txt"
+t 0 "owner: replaces the link and leaves its target" kept
+olink "sess-a 1"; t 0 "owner: so an edit naming two paths" two ""
+t 0 "owner: replaces it too" kept
+olink "sess-a 1"; t 0 "owner: a re-claim" run claim 1
+t 0 "owner: replaces it too" kept
+olink "sess-z $gone"; t 0 "owner: a takeover from a session that is gone" run claim 1
+t 0 "owner: replaces it too" kept
+olink "sess-z 1"; t 0 "owner: and one by --take" run claim 1 --take
+t 0 "owner: replaces it too" kept
+mkdir "$tmp/odir" "$tmp/nomv"; rm "$of"; ln -s "$tmp/odir" "$of"
+t 0 "owner: a take with a link to a directory there" run claim 1 --take
+t 0 "owner: writes the lock's own file" eval '[ ! -L "$of" ] && holds "sess-a $$" "$of"'
+t 0 "owner: and nothing in that directory" test -z "$(ls -A "$tmp/odir")"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/nomv/mv"; chmod +x "$tmp/nomv/mv"
+olink "sess-z $gone"; PATH="$tmp/nomv:$PATH" t 1 "owner: a takeover that cannot write the line fails" run claim 1
+t 0 "owner: leaves the lock its owner's and the link's target as it was" eval 'holds "sess-z $gone" "$of" && cmp -s "$tmp/oto" "$tmp/oto.was"'
+t 0 "owner: and no file aside" test -z "$(find .git/hermy/1 -name '.owner.*')"
+rm "$of"; echo "sess-a $$" > "$of"; run claim 1 >/dev/null
 ln -s ../../.hermy.yml .worktrees/1/cfg; ln .hermy.yml .worktrees/1/hard
 t 0 "guard asks on .hermy.yml through a symlink in the owner's worktree" asks "$repo/.worktrees/1/cfg"
 t 0 "guard asks on .hermy.yml through a hard link in the owner's worktree" asks "$repo/.worktrees/1/hard"
