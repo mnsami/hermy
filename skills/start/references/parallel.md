@@ -7,6 +7,7 @@ Each issue is a track of its own, with its own worktree, `state`, tier, plan, co
 - The issues are every id in the arguments, in the order given; one given twice counts once. That leaves one alone (`42 42`, or words after an id) → read no further: go on in SKILL.md with that issue, no base. SKILL.md was filled in with the first as its issue and the next two as its onto and base: wherever it shows the first, read the id of the track you are on, and no track has a base, so step 3 runs `create $issue '<branch>'` with nothing after it.
 - SKILL.md's guards on the issue id (a jira key, a gitlab merge request) run on each id. A stop on one leaves that issue out: name it and why, and go on with the others.
 - No sub-agents on this host → say so, follow the briefs yourself, and take steps 8 to 11 one track at a time.
+- Internal text (`cover.md`) read on one track, in any step, stays out of every other track's plan, questions, design doc, commits, branch and sub-agent inputs. Once any track has read some, every later track's step 6 uses the interview row's fallback, never a skill, whatever its own issue is.
 - Every question names its issue. Headless → each track's questions go to its own issue as its `<!-- hermy:questions -->` comment, and stop that track alone.
 
 ## Steps 1 to 7

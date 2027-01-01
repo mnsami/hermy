@@ -38,7 +38,7 @@ Decided by the user: the lead arms a claim, the next sub-agent to edit there is 
 - **Payload.** `scripts/hook-in.jq` adds `agent` to the neutral object: the payload's top-level `agent_id`, reduced to `A-Za-z0-9_-` and cut to 128 characters as the other ids are, empty when absent or no string. The core reads `agent` and no host key.
 - **Guard.** In `held`, once the owner check lets the edit through and the lock's `agent` is a plain file, not a link, read 129 bytes at most:
   - the payload names no agent (the lead, or a host that sends none) → allowed;
-  - the file is empty → allowed, and the id is written once every reading of the path allows the edit, as the owner line's move is;
+  - the file is empty → allowed, and the id is written once every reading of the path allows the edit, as the owner line's move is, and, for an edit naming several paths, once every path has passed;
   - the file holds the payload's id → allowed;
   - anything else → refused, naming the issue and the bound agent and saying that this agent's own worktree is the one it was sent to.
   Under `guard: warn` it is advice, as the lock's other rules are.
@@ -63,6 +63,7 @@ Decided by the user: the lead arms a claim, the next sub-agent to edit there is 
   - Arm, then spawn, per issue, in that order; the `mark` taken before a read-only run is passed back for that same issue's run alone.
   - The `mark` checks around `context`, `simplest`, `review` and `security` run per issue, as now.
   - A question from one track is asked naming its issue; the other tracks go on. A stop in one track (a failed `mark`, 10.6's hand-off, a brief returning `no policy path`) stops that issue alone.
+- **Internal text.** One lead reads every issue, so internal text read on one track stays out of every other track's plan, questions, design doc, commits, branch and sub-agent inputs, and once any track has read some, every later track's step 6 uses the interview fallback, never a skill.
 - **End.** One line per issue: ready for `/hermy:ship <issue>`, or where it stopped.
 - **Headless.** Each issue's questions go to its own issue as today's `<!-- hermy:questions -->` comment.
 

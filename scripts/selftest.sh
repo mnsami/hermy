@@ -124,6 +124,7 @@ t 1 "a reference holding \$base fails it" refvars "$tmp/handoff.md"
 { cat "$here/skills/start/SKILL.md"; echo 'See references/ideas.md.'; } > "$tmp/start.md"
 t 1 "a reference named twice fails it" once "$tmp/start.md" ideas
 t 0 "start stops on a reference it cannot read" grep -qF 'A reference named below that cannot be read → stop and show its path.' "$here/skills/start/SKILL.md"
+t 0 "several issues: internal text read on one track stays out of the others, whose interviews then run no skill" grep -qF "stays out of every other track's plan, questions, design doc, commits, branch and sub-agent inputs. Once any track has read some, every later track's step 6 uses the interview row's fallback, never a skill" "$here/skills/start/references/parallel.md"
 t 0 "start follows cover.md at every step, not a few" grep -qF 'references/cover.md` and follow it from then on.' "$here/skills/start/SKILL.md"
 # Each agent's frontmatter: its name, a description that keeps it inside
 # hermy:start, model: inherit for a call that passes none, and its tools. A
