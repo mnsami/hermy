@@ -121,8 +121,9 @@ copilot plugin install <path to a hermy checkout>
 
 Run these inside your project. Each skill also starts from plain language ("start issue 42", "ship it").
 1. `/hermy:onboard`: a wizard that writes `.hermy.yml`. Run it once per project.
-2. `/hermy:next`: recommends an issue to work on. `--parallel N` picks up to N free ones down the ranking, skips blocked ones and lists them under `Blocked` (GitLab: blockers are not read; check them by hand), flags pairs likely to touch the same files and prints a `/hermy:start` line per pick.
+2. `/hermy:next`: recommends an issue to work on. `--parallel N` picks up to N free ones down the ranking, skips blocked ones and lists them under `Blocked` (GitLab: blockers are not read; check them by hand), flags pairs likely to touch the same files and prints one `/hermy:start` line naming them all.
 3. `/hermy:start <issue>`: claims the issue, gives it a worktree, then plans, implements and reviews it with you.
+   `/hermy:start 40 41 42` plans each in turn, then implements and reviews them at once, each in its own worktree.
 4. `/hermy:ship`: runs `verify`, pushes and opens the PR. Merge it. The next `/hermy:next` or `/hermy:start` cleans up.
 
 ```mermaid
@@ -149,8 +150,8 @@ flowchart TB
 | Skill | What it does |
 |---|---|
 | `/hermy:onboard` | Wizard that writes `.hermy.yml`, the PR check and an `AGENTS.md` block. Run once. |
-| `/hermy:next` | Recommends the next issue, skipping ones in progress, assigned to others or claimed here. With `--parallel N`, picks up to N free ones down the ranking, lists blocked ones under `Blocked` (GitLab: blockers are not read; check them by hand), flags likely file overlaps and prints a `/hermy:start` line per pick. |
-| `/hermy:start <issue>` | Claims it (In Progress), makes `.worktrees/<issue>`, plans with you, implements, reviews. |
+| `/hermy:next` | Recommends the next issue, skipping ones in progress, assigned to others or claimed here. With `--parallel N`, picks up to N free ones down the ranking, lists blocked ones under `Blocked` (GitLab: blockers are not read; check them by hand), flags likely file overlaps and prints one `/hermy:start` line naming them all. |
+| `/hermy:start <issue>` | Claims it (In Progress), makes `.worktrees/<issue>`, plans with you, implements, reviews. Several issues run at once. |
 | `/hermy:ship [issue]` | Runs `verify`, commits, pushes and opens the issue's PR. |
 | `/hermy:drop <issue>` | Gives a claimed issue up and keeps its branch. |
 | `/hermy:refresh` | After a merge, updates the other claimed worktrees from the default branch. |
@@ -163,6 +164,8 @@ flowchart TB
   Forks are not supported yet (#280). On GitLab it opens a merge request for the check. Jira gets none.
 - `/hermy:start` reviews until nothing at `review_block` or above is left or `review_rounds` rounds have run,
   then hands the rest to you. Rerun it to resume. `onto <base-issue>` starts from that issue's branch.
+  With several issues, each sub-agent's file edits are held to
+  [the worktree it was sent to](docs/enforcement.md#one-sub-agent-per-worktree). `/hermy:ship` takes one at a time.
 - `/hermy:ship` commits tracked changes and only the untracked files you name. Any other untracked file stops it.
   Under `onto` the PR targets the base issue's branch.
 
@@ -272,8 +275,8 @@ max_in_progress: 3           # optional; issues claimed at once in this clone, u
 
 - [super-board](https://github.com/EricTechPro/super-board) drains a Projects board; a lane can run `/hermy:start`.
 - [Vibe Kanban](https://www.vibekanban.com/) and [CCPM](https://github.com/automazeio/ccpm) launch several agents.
-  hermy launches none. It keeps Claude's Edit and Write tools and `/hermy:ship`'s push off another session's claimed
-  worktree. Shell commands are not held.
+  hermy launches only `/hermy:start`'s own sub-agents, in one session. It keeps Claude's Edit and Write tools and
+  `/hermy:ship`'s push off another session's claimed worktree. Shell commands are not held.
 - [chock](https://github.com/open-coder-ai/chock) blocks dangerous commands. hermy covers the workflow.
 
 ## Contributing

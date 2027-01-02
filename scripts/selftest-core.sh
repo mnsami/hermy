@@ -1117,6 +1117,128 @@ t 0 "max_in_progress: and so does its refusal" says '2, owner sess-e (gone)' run
 t 0 "the same session id re-claims as its own" says 'already by this session' as $'sess-\033e\r' 1 claim 2
 rm -r .git/hermy/2; rmdir .worktrees/2 .worktrees/3; cp "$tmp/conf.mip" .hermy.yml
 t 0 "guard allows the owner's edit" guard "$repo/.worktrees/1/a.txt"
+# The hold: claim --agent leaves the worktree waiting for a sub-agent, the
+# first that edits there is bound, and every other one is refused.
+hf=.git/hermy/1/agent
+gag() { printf '{"session":"%s","agent":"%s","paths":["%s"]}' "${3-sess-a}" "$1" "$repo/${2-.worktrees/1/a.txt}" | run guard; }
+bound() { [ "$(cat "$hf")" = "$1" ]; }
+t 0 "hold: a claim without --agent holds no agent" gag ag-x
+t 1 "hold: and records none" test -e "$hf"
+t 0 "hold: status lists no hold" says '^agents: $' run status
+t 0 "hold: claim --agent by the owner" run claim 1 --agent
+t 0 "hold: leaves an empty agent file" test -f "$hf" -a ! -s "$hf"
+t 0 "hold: status shows it waiting" says '^agents: 1=waiting $' run status
+t 0 "hold: the session's own agent edits while it waits" gag ""
+t 0 "hold: a payload with no agent key too" guard "$repo/.worktrees/1/a.txt"
+t 0 "hold: and binds nothing" bound ""
+t 2 "hold: an edit refused for its path" gag ag-b README.md
+t 0 "hold: binds nothing" bound ""
+t 0 "hold: the first sub-agent's edit goes through" gag ag-a
+t 0 "hold: and binds the worktree to it" bound ag-a
+t 0 "hold: its next edit too" gag ag-a
+t 2 "hold: another sub-agent is refused" gag ag-b
+t 0 "hold: naming the issue and the bound agent" says 'issue 1 is held to sub-agent ag-a' gag ag-b
+t 0 "hold: which stays bound" bound ag-a
+t 0 "hold: the session's own agent still edits" gag ""
+t 0 "hold: status names the bound agent" says '^agents: 1=ag-a $' run status
+cp .hermy.yml "$tmp/hold.yml"; echo 'guard: warn' >> .hermy.yml
+t 0 "hold: under guard: warn another sub-agent goes through" gag ag-b
+t 0 "hold: with the refusal as a note" eval 'gag ag-b | jq -e ".hermy == \"note\" and (.text | contains(\"held to sub-agent ag-a\"))"'
+t 0 "hold: and does not take the hold" bound ag-a
+cp "$tmp/hold.yml" .hermy.yml
+t 1 "hold: another session cannot arm it" as sess-b 1 claim 1 --agent
+t 1 "hold: --agent and --take do not combine" run claim 1 --agent --take
+t 1 "hold: in either order" run claim 1 --take --agent
+t 1 "hold: nor is a mistyped --agent a plain claim, which would end it" run claim 1 --agnt
+t 0 "hold: none of them changed it" bound ag-a
+two() { printf '{"session":"sess-a","agent":"%s","paths":["%s","%s"]}' "$1" "$repo/.worktrees/1/a.txt" "$repo/.worktrees/1/b.txt" | run guard; }
+t 0 "hold: an edit naming two paths is the bound agent's to make" two ag-a
+t 2 "hold: and no other one's" two ag-b
+# An edit naming several paths binds, and moves the owner line, only once
+# every path has passed.
+mixed() { printf '{"session":"sess-a","agent":"%s","paths":["%s","%s"]}' "$1" "$repo/.worktrees/1/a.txt" "$repo/${2-README.md}" | run guard; }
+run claim 1 --agent >/dev/null; cp .git/hermy/1/owner "$tmp/owner1"
+HERMY_PID=1 t 2 "hold: an edit naming a path in the worktree and a refused one" mixed ag-x
+t 0 "hold: binds nothing" bound ""
+t 0 "hold: and leaves the owner line where it was" cmp -s .git/hermy/1/owner "$tmp/owner1"
+t 0 "hold: one the guard asks about" eval 'mixed ag-x .hermy.yml | jq -e ".hermy == \"ask\""'
+t 0 "hold: binds nothing either" bound ""
+HERMY_PID=1 t 0 "hold: one whose every path passes" two ag-a
+t 0 "hold: binds its agent" bound ag-a
+t 0 "hold: and moves the owner line" holds "sess-a 1" .git/hermy/1/owner
+t 0 "hold: claim --agent again" run claim 1 --agent
+t 0 "hold: drops the bound agent" bound ""
+t 0 "hold: and another one is bound" gag ag-b
+t 2 "hold: the first is refused then" gag ag-a
+printf '%0129d' 0 > "$hf"; t 2 "hold: a record longer than any id matches no agent" gag "$(printf '%0128d' 0)"
+rm "$hf"; ln -s "$tmp/none" "$hf"
+t 0 "hold: a link at agent is no hold" gag ag-a
+t 1 "hold: and is not written through" test -e "$tmp/none"
+t 0 "hold: claim --agent replaces it" run claim 1 --agent
+t 0 "hold: with a plain file" test -f "$hf" -a ! -L "$hf"
+# A link swapped in once guard has read the empty file, here by the head it
+# reads it with, is replaced, not written through.
+mkdir "$tmp/swap"; echo keep > "$tmp/swapto"
+printf '#!/bin/sh\n%s "$@"; r=$?\ncase "$*" in *1/agent) ln -sf "%s" "%s"; : > "%s" ;; esac\nexit $r\n' "$(command -v head)" "$tmp/swapto" "$repo/$hf" "$tmp/swapped" > "$tmp/swap/head"; chmod +x "$tmp/swap/head"
+PATH="$tmp/swap:$PATH" t 0 "hold: an edit while a link is swapped in at agent goes through" gag ag-a
+t 0 "hold: the link was there before the bind" test -e "$tmp/swapped"
+t 0 "hold: its target is left as it was" grep -qx keep "$tmp/swapto"
+t 0 "hold: a plain file holding the agent is in its place" test ! -L "$hf"
+t 0 "hold: and binds it" bound ag-a
+# A bind that cannot be written leaves the worktree armed, not without a hold.
+run claim 1 --agent >/dev/null
+mkdir "$tmp/nomv"; printf '#!/bin/sh\nexit 1\n' > "$tmp/nomv/mv"; chmod +x "$tmp/nomv/mv"
+PATH="$tmp/nomv:$PATH" t 2 "hold: an edit whose bind cannot be written is refused" gag ag-a
+t 0 "hold: and the claim stays armed" test -f "$hf" -a ! -s "$hf"
+t 0 "hold: with no file aside" test -z "$(find .git/hermy/1 -name '.agent.*')"
+# after <issue> <command>: the head guard reads that issue's hold with runs the
+# command once it has read it: what another process does before the bind.
+after() { printf '#!/bin/sh\n%s "$@"; r=$?\ncase "$*" in */%s/agent) %s ;; esac\nexit $r\n' "$(command -v head)" "$1" "$2" > "$tmp/swap/head"; }
+after 1 "rm -f '$repo/$hf'"
+PATH="$tmp/swap:$PATH" t 0 "hold: an edit while a plain claim ends the hold goes through" gag ag-a
+t 1 "hold: and does not bring the hold back" test -e "$hf"
+run claim 1 --agent >/dev/null
+mkdir .worktrees/2 .git/hermy/2; cp .git/hermy/1/owner .git/hermy/2/owner; : > .git/hermy/2/agent
+after 2 "echo ag-b > '$repo/.git/hermy/2/agent'"
+PATH="$tmp/swap:$PATH" t 2 "hold: an edit in two worktrees, another sub-agent taking the second meanwhile" mixed ag-a .worktrees/2/a.txt
+t 0 "hold: binds the first to none" bound ""
+t 0 "hold: and leaves the second to that one" grep -qx ag-b .git/hermy/2/agent
+: > .git/hermy/2/agent; cp .hermy.yml "$tmp/hold.yml"; echo 'guard: warn' >> .hermy.yml
+warned() { printf '{"session":"sess-a","agent":"ag-a","paths":["%s","%s"]}' "$repo/README.md" "$repo/.worktrees/2/a.txt" | run guard; }
+PATH="$tmp/swap:$PATH" t 0 "hold: under guard: warn that refusal and another path's are one note" eval 'warned | jq -se "length == 1 and .[0].hermy == \"note\" and (.[0].text | contains(\"main checkout\") and contains(\"held to sub-agent ag-b\"))"'
+cp "$tmp/hold.yml" .hermy.yml; : > .git/hermy/2/agent; ln -s ../2 .worktrees/1/two
+echo ag-b > .git/hermy/2/agent; t 2 "hold: an edit through a link is held in the worktree it lands in" gag ag-a .worktrees/1/two/x
+t 0 "hold: and binds neither" bound ""
+rm .worktrees/1/two; rm -r .worktrees/2 .git/hermy/2
+gag ag-a >/dev/null; t 0 "hold: a plain claim by the owner" run claim 1
+t 1 "hold: ends the hold" test -e "$hf"
+t 0 "hold: so any sub-agent edits again" gag ag-b
+# No write of the owner line goes through a link at owner: it is replaced by
+# a plain file, its target left as it was. A takeover that cannot write leaves
+# the owner as it was, the link included.
+of=.git/hermy/1/owner; gone=$(sh -c 'echo $$') # that shell has exited
+# olink <line>: owner is a link to a file holding that line
+olink() { echo "$1" > "$tmp/oto"; cp "$tmp/oto" "$tmp/oto.was"; rm -f "$of"; ln -s "$tmp/oto" "$of"; }
+kept() { [ ! -L "$of" ] && holds "sess-a $$" "$of" && cmp -s "$tmp/oto" "$tmp/oto.was"; }
+olink "sess-a 1"; t 0 "owner: an edit that moves the line, a link at owner" guard "$repo/.worktrees/1/a.txt"
+t 0 "owner: replaces the link and leaves its target" kept
+olink "sess-a 1"; t 0 "owner: so an edit naming two paths" two ""
+t 0 "owner: replaces it too" kept
+olink "sess-a 1"; t 0 "owner: a re-claim" run claim 1
+t 0 "owner: replaces it too" kept
+olink "sess-z $gone"; t 0 "owner: a takeover from a session that is gone" run claim 1
+t 0 "owner: replaces it too" kept
+olink "sess-z 1"; t 0 "owner: and one by --take" run claim 1 --take
+t 0 "owner: replaces it too" kept
+mkdir "$tmp/odir" "$tmp/nomv"; rm "$of"; ln -s "$tmp/odir" "$of"
+t 0 "owner: a take with a link to a directory there" run claim 1 --take
+t 0 "owner: writes the lock's own file" eval '[ ! -L "$of" ] && holds "sess-a $$" "$of"'
+t 0 "owner: and nothing in that directory" test -z "$(ls -A "$tmp/odir")"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/nomv/mv"; chmod +x "$tmp/nomv/mv"
+olink "sess-z $gone"; PATH="$tmp/nomv:$PATH" t 1 "owner: a takeover that cannot write the line fails" run claim 1
+t 0 "owner: leaves the lock its owner's and the link's target as it was" eval 'holds "sess-z $gone" "$of" && cmp -s "$tmp/oto" "$tmp/oto.was"'
+t 0 "owner: and no file aside" test -z "$(find .git/hermy/1 -name '.owner.*')"
+rm "$of"; echo "sess-a $$" > "$of"; run claim 1 >/dev/null
 ln -s ../../.hermy.yml .worktrees/1/cfg; ln .hermy.yml .worktrees/1/hard
 t 0 "guard asks on .hermy.yml through a symlink in the owner's worktree" asks "$repo/.worktrees/1/cfg"
 t 0 "guard asks on .hermy.yml through a hard link in the owner's worktree" asks "$repo/.worktrees/1/hard"

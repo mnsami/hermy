@@ -3,7 +3,7 @@
 # its rules binding, with no agent dependency. Claude Code reaches it through
 # the shims under scripts/, which map its environment onto the inputs below.
 #   hermy start  <issue> <branch> [base-issue]   worktree at .worktrees/<issue> on <branch>, from default_branch or the base issue's branch (alias: create); a new one gets the ignored files .worktreeinclude names, then runs the config's setup
-#   hermy claim  <issue> [--take]   lock the issue for this session, move it to In Progress
+#   hermy claim  <issue> [--take | --agent]   lock the issue for this session, move it to In Progress; --agent also holds its worktree to the next sub-agent that edits there, until a claim without it
 #   hermy ship   <issue> [message] [-- <path>...]  verify, then commit the tracked changes and the untracked files named after --, and push (push: the push alone)
 #   hermy state  <issue> [key=value | key+=value ...]   print, or set, the issue's phase state for start and ship
 #   hermy verify <issue>            run the config's verify command in the issue's worktree, passing its exit code through
@@ -49,8 +49,12 @@
 # a plain-file marker from before locks still counts until the next claim
 # replaces it with a lock); its owner file holds "<session> <pid> <local start> <start> [t<ticks>]", and
 # another session's claim is refused unless --take is passed or the owner's
-# pid no longer runs. The tracker is reached only through MCP tools, so the
-# skill moves the issue to In Progress and claim records that it did.
+# pid no longer runs. A file agent beside owner holds the worktree to one
+# sub-agent of the owner's session: claim --agent leaves it empty (waiting),
+# guard writes the id of the first sub-agent that edits there and refuses
+# every other one, and a claim without --agent removes it. The tracker is
+# reached only through MCP tools, so the skill moves the issue to In Progress
+# and claim records that it did.
 # guard rejects every edit that is not inside a claimed
 # worktree, or is inside one another session claimed (with "guard: warn" in
 # the config it lets the edit through and says so).
@@ -601,11 +605,27 @@ mine() { [ "$sid" = "$me" ] || { [ -n "$pid" ] && [ "$pid" = "${HERMY_PID-}" ] &
 # a line written before start times or by 0.6.0, whose third field is local,
 # and $tk for one without ticks or with a fifth field not t and digits.
 owner() { own=$(cat "$root/.git/hermy/$1/owner" 2>/dev/null); read -r sid pid _ start tk _ <<<"$own"; [[ $tk =~ ^t[0-9]+$ ]] || tk=; }
+# Makes line $2 the owner file, or the one $3 names (agent), of lock directory
+# $1: written aside to a new file, then renamed over it, so a link there is
+# replaced, never written through, and no reader finds the file empty or gone.
+# mv's -T (GNU, BusyBox) or -h (BSD, macOS): without it a link to a directory
+# takes the file inside, so a mv with neither (an old BusyBox) runs only where
+# the file is none. A failure leaves the file as it was.
+setowner() {
+  local f="$1/${3-owner}" n="$1/.${3-owner}.$$"
+  { [ -L "$f" ] || [ ! -d "$f" ]; } && rm -f "$n" && (set -C; printf '%s\n' "$2" > "$n") &&
+    { mv -fT "$n" "$f" || mv -fh "$n" "$f" || { [ ! -d "$f" ] && mv -f "$n" "$f"; }; } || { rm -f "$n"; return 1; }
+} 2>/dev/null
 # Issue $1's owner as status names it, into o: me (mine), another session's
 # id with (running) or (gone) by its pid (alive), or unknown for a marker
 # from before locks or an owner line that names no session. The id is
 # printed without its control characters; mine compares it as written.
 whose() { owner "$1"; if [ -z "$sid" ]; then o=unknown; elif mine; then o=me; elif alive "$pid" "$start" "$tk"; then o="${sid//[[:cntrl:]]/} (running)"; else o="${sid//[[:cntrl:]]/} (gone)"; fi; }
+# The hold on issue $1's worktree: the sub-agent it is bound to, as guard
+# wrote it, into ha, empty while it waits for one; status 1 with none. A
+# link, or anything but a plain file, is none, so a FIFO stalls nothing; one
+# that cannot be read, or longer than any id, matches no agent.
+hold() { local f="$root/.git/hermy/$1/agent"; ha=""; [ -f "$f" ] && [ ! -L "$f" ] || return 1; ha=$(head -c 129 "$f" 2>/dev/null) || ha="?"; }
 # max_in_progress, read as review_rounds is (not a positive whole number:
 # no limit): a claim of $issue, which has none here yet, is refused once
 # the claims here (locks and markers from before locks, as left counts
@@ -659,8 +679,10 @@ hookson() {
 # is never read. Not named jq, so command -v jq still finds the real one.
 jqh() { HOME=/dev/null jq "$@"; }
 # The hook verbs read one neutral JSON line (paths, command, cwd, call,
-# session). A host's shim defines hermy_in to map its own payload to it; with
-# none, stdin already is that line.
+# session, and agent, the sub-agent making the call, a plain word of 128
+# characters at most, empty for the session's own agent). A host's shim
+# defines hermy_in to map its own payload to it; with none, stdin already is
+# that line.
 readin() { if declare -F hermy_in >/dev/null; then in=$(hermy_in); else in=$(cat); fi; }
 # Hook context for the agent: a note, with no decision, so the usual
 # permission flow still applies.
@@ -711,16 +733,19 @@ fi
 # issue's branch, which ship makes the PR's base; and under owners as
 # issue=<owner>: me when the lock is this session's (mine), another
 # session's id with (running) or (gone) by its pid (alive), or unknown for a
-# marker from before locks or an owner line that names no session.
+# marker from before locks or an owner line that names no session; and under
+# agents as issue=<id>, the sub-agent its worktree is held to, or
+# issue=waiting before one has edited there, for each that has a hold.
 # Read-only and never fails loudly: its output is the prompt.
 if [ "${1-}" = status ]; then
   cd "$root" || exit 0
-  me="${HERMY_SESSION-}" ws="" bases="" owners=""
+  me="${HERMY_SESSION-}" ws="" bases="" owners="" agents=""
   for d in .worktrees/*/; do
     n=$(basename "$d"); [ -e ".git/hermy/$n" ] || continue
     b=$(cat ".git/hermy/$n.branch" 2>/dev/null); ws="$ws$n${b:+=$b} "
     b=$(cat ".git/hermy/$n.base" 2>/dev/null); [ -z "$b" ] || bases="$bases$n=$b "
     whose "$n"; owners="$owners$n=$o "
+    ! hold "$n" || { [ -n "$ha" ] || ha=waiting; agents="$agents$n=${ha//[!A-Za-z0-9_-]/} "; }
   done
   echo "root: $root"
   echo "config: $([ -f "$conf" ] && echo "$cname" || echo none)"
@@ -728,6 +753,7 @@ if [ "${1-}" = status ]; then
   echo "worktrees: $ws"
   echo "bases: $bases"
   echo "owners: $owners"
+  echo "agents: $agents"
   exit 0
 fi
 
@@ -815,8 +841,38 @@ if [ "${1-}" = guard ]; then
   # strips trailing ones, so a path ends in an x it then drops, here and from
   # phys and inroot below (abspath's own line ends in a newline).
   readin
+  # The payload's sub-agent, which holds no /, and session, in one jq.
+  who() { me=$(jqh -r '"\(.agent // "")/\(.session // "")"' <<<"$in") && ag=${me%%/*} me=${me#*/}; }
+  # Refuses sub-agent $ag's edit in issue $1's worktree, held to $ha.
+  other() { die "the worktree of issue $1 is held to sub-agent ${ha//[!A-Za-z0-9_-]/}, and this edit is sub-agent $ag's. Edit only in the worktree you were sent to. If that is issue $1's, stop and say so to the agent that started you: it holds the worktree to you with claim $1 --agent."; }
+  # What an edit the guard allows writes: the hold of each issue in bind, then
+  # the owner line of each in moves. Hold and owner are read again first,
+  # since an edit naming several paths read them seconds ago: every hold before
+  # the first is written, so one another sub-agent took since binds none. Both
+  # go through setowner, so neither write goes through a link swapped in since.
+  # A hold a plain claim ended since (nothing at agent) is not made again.
+  bind=() moves=()
+  settle() {
+    local x l seen=/
+    for x in ${bind[@]+"${bind[@]}"}; do ! hold "$x" || [ "${ha:-$ag}" = "$ag" ] || other "$x"; done
+    for x in ${bind[@]+"${bind[@]}"}; do
+      case "$seen" in */"$x"/*) continue ;; esac; seen="$seen$x/"
+      l="$root/.git/hermy/$x"; [ -e "$l/agent" ] || [ -L "$l/agent" ] || continue
+      setowner "$l" "$ag" agent || die "could not hold the worktree of issue $x to sub-agent $ag"
+    done
+    [ "${#moves[@]}" -gt 0 ] || return 0
+    ml=$(myline) seen=/
+    for x in "${moves[@]}"; do
+      case "$seen" in */"$x"/*) continue ;; esac; seen="$seen$x/"
+      owner "$x"; [ -z "$sid" ] || ! mine || setowner "$root/.git/hermy/$x" "$ml" || :
+    done
+  }
   # An edit naming several paths is held on each: guard runs itself once per
   # path, and the first refusal, else the asks as one, else the notes, win.
+  # A path's run (guard kept) writes nothing: it prints each issue it would
+  # bind or move as bind/<issue>/ or move/<issue>/ (an issue holds no /), and
+  # the writes come once every path has passed, none on an ask, which may be
+  # denied (the next edit makes them).
   # Each child costs a process and its walk, so an edit naming more than 64
   # paths is refused before any starts, and one whose paths are not all
   # checked within the guard's seconds ($gdl) once they are up, in warn mode
@@ -836,8 +892,12 @@ if [ "${1-}" = guard ]; then
       [ "$c" -ne 2 ] || exit 2
       [ "$c" -eq 0 ] || die "the edit guard failed on path $((i+1)) of $n (exit $c)"
       if [ -n "$o" ]; then
-        k=$(jqh -r '.hermy // ""' <<<"$o") && t=$(jqh -r '.text // ""' <<<"$o") || k=""
-        case "$k" in ask) ask="${ask:+$ask }$t" ;; note) notes="${notes:+$notes }$t" ;; *) die "the edit guard could not read its verdict on path $((i+1)) of $n" ;; esac
+        k="" t=""
+        case "$o" in
+          bind/*|move/*) k=ok; while [ -n "$o" ]; do x=${o#*/} x=${x%%/*}; case "$o" in bind/*) bind+=("$x") ;; *) moves+=("$x") ;; esac; o=${o#*/} o=${o#*/}; done ;;
+          *) k=$(jqh -r '.hermy // ""' <<<"$o") && t=$(jqh -r '.text // ""' <<<"$o") || k="" ;;
+        esac
+        case "$k" in ok) ;; ask) ask="${ask:+$ask }$t" ;; note) notes="${notes:+$notes }$t" ;; *) die "the edit guard could not read its verdict on path $((i+1)) of $n" ;; esac
       fi
       i=$((i+1))
     done
@@ -845,10 +905,16 @@ if [ "${1-}" = guard ]; then
     # replace them.
     [ -z "$ask" ] || [ "${HERMY_ASK-}" != 0 ] || die "$ask This host cannot ask, so hermy refuses it.${notes:+ $notes}"
     [ -z "$ask" ] || { emit "$(jqh -cn --arg t "$ask${notes:+ $notes}" '{hermy:"ask",text:$t}')"; exit 0; }
+    [ "${#bind[@]}${#moves[@]}" = 00 ] || {
+      who || die "the edit guard could not read the hook payload with jq"
+      # Under guard: warn a refusal here is a note, joined to the paths' own.
+      x=$(warnmode edit; note() { printf '%s\n' "$*"; }; settle) || exit 2
+      notes="$notes${x:+${notes:+ }$x}"
+    }
     [ -z "$notes" ] || emit "$(jqh -cn --arg t "$notes" '{hermy:"note",text:$t}')"
     exit 0
   fi
-  me=$(jqh -r '.session // ""' <<<"$in") &&
+  who &&
     f=$(jqh -j '.paths[0] // empty' <<<"$in" && printf x) &&
     cwd=$(jqh -j '.cwd // empty' <<<"$in" && printf x) || die "the edit guard could not read the hook payload with jq"
   f=${f%x} cwd=${cwd%x}
@@ -1045,7 +1111,6 @@ if [ "${1-}" = guard ]; then
   # may go ahead.
   held() {
     local f=$1 root=$2 issue=""
-    move=""
     case "$f" in
       "$root"/.worktrees/*) issue="${f#"$root"/.worktrees/}" ;;
       "$root"/*)
@@ -1074,8 +1139,17 @@ if [ "${1-}" = guard ]; then
     # The owner's edit from a new session id (/clear) or process (--resume)
     # moves the lock along, as its re-claim would: a pid left behind reads
     # as a dead owner to every other session. Only once every reading below
-    # allows the edit, so $move names the issue whose owner line moves.
-    [ -z "$sid" ] || [ -z "$me" ] || [ "$own" = "$(myline)" ] || move=$issue
+    # allows the edit (settle).
+    [ -z "$sid" ] || [ -z "$me" ] || [ "$own" = "$(myline)" ] || moves+=("$issue")
+    # A held worktree takes one sub-agent's edits: the first to edit there,
+    # bound in settle as the owner line moves. The session's own agent, or a host
+    # that names none, is not held.
+    # ponytail: two sub-agents whose first edits race can both pass, and the
+    # last one written is bound; claim --agent again re-arms it.
+    if [ -n "$ag" ] && hold "$issue"; then
+      if [ -z "$ha" ]; then bind+=("$issue")
+      elif [ "$ha" != "$ag" ]; then other "$issue"; fi
+    fi
   }
   # Claude Code hands the hooks the physical project dir, while a path may
   # reach the project through a link, or the root be one: the edit is held
@@ -1086,15 +1160,12 @@ if [ "${1-}" = guard ]; then
   # against the physical root, $p), unless it repeats a spelling held
   # already. A path either walk cannot follow was refused above, in both
   # modes.
-  held "$f" "$root"; m=$move
-  [ "$g" = "$f" ] && [ "$pr" = "$root" ] || held "$g" "$pr"; n=$move
+  held "$f" "$root"
+  [ "$g" = "$f" ] && [ "$pr" = "$root" ] || held "$g" "$pr"
   [ "$p" = "$g" ] || { [ "$p" = "$f" ] && [ "$pr" = "$root" ]; } || held "$p" "$pr"
-  # The line is built before any owner file is truncated, so none sits
-  # empty, a claim in flight to another session, while ps runs.
-  [ -z "$m$n$move" ] || ml=$(myline)
-  [ -z "$m" ] || printf '%s\n' "$ml" > "$root/.git/hermy/$m/owner" 2>/dev/null
-  [ -z "$n" ] || [ "$n" = "$m" ] || printf '%s\n' "$ml" > "$root/.git/hermy/$n/owner" 2>/dev/null
-  [ -z "$move" ] || [ "$move" = "$m" ] || [ "$move" = "$n" ] || printf '%s\n' "$ml" > "$root/.git/hermy/$move/owner" 2>/dev/null
+  [ "${2-}" = kept ] || { settle; exit 0; }
+  for x in ${bind[@]+"${bind[@]}"}; do printf 'bind/%s/' "$x"; done
+  for x in ${moves[@]+"${moves[@]}"}; do printf 'move/%s/' "$x"; done
   exit 0
 fi
 # Path $1, physical, is where hermy keeps worktrees: under .worktrees/<issue>/
@@ -2446,6 +2517,8 @@ case "$cmd" in
     notrack; hooks ;;
 
   claim)
+    # A mistyped --agent, read as a plain claim, would end the hold instead.
+    case "$#${3-}" in 2|3--take|3--agent) ;; *) die "usage: $self claim <issue> [--take | --agent]" ;; esac
     [ -d "$wt" ] || die "create the worktree first: $self create $issue <branch>"
     hookson; limit
     lock=".git/hermy/$issue" me="${HERMY_SESSION-}" note="" own="" again=""
@@ -2488,11 +2561,11 @@ case "$cmd" in
       else die "issue $issue is claimed by session $sid (pid $pid, running). To take it over deliberately: bash \"$0\" claim $issue --take"
       fi
       # A claim whose owner line cannot be written leaves no lock behind; a
-      # takeover that fails hands the lock back to its owner as it was.
-      trap 'if [ -n "$own" ]; then echo "$own" > "$lock/owner"; else rm -rf "$lock"; fi' EXIT
-      printf '%s\n' "$ml" > "$lock/owner" || die "could not record the claim"
-      trap - EXIT
+      # takeover that fails leaves the lock its owner's, as it was (setowner).
+      setowner "$lock" "$ml" || { [ -n "$own" ] || rm -rf "$lock"; die "could not record the claim"; }
     fi
+    # The hold: armed anew with --agent, whichever sub-agent had it, else gone.
+    rm -f "$lock/agent" && { [ "${3-}" != --agent ] || (set -C; : > "$lock/agent"); } || die "issue $issue is claimed, but the hold on its worktree could not be set: $lock/agent"
     [ -z "$note" ] || echo "$note"
     if [ -n "$again" ]; then echo "claimed: $issue (already by this session)"; else echo "claimed: $issue"; fi ;;
 
@@ -2904,5 +2977,5 @@ $bad" ;;
         rm -f "$f.tmp" && (set -C; { grep -v "^$k=" "$f" 2>/dev/null; printf '%s=%s\n' "$k" "$v"; } > "$f.tmp") && mv "$f.tmp" "$f" || die "could not write $f"
       fi
     done ;;
-  *) die "usage: $self start|create <issue> <branch> [base-issue] | claim <issue> [--take] | ship|push <issue> [message] [-- <path>...] | state <issue> [key=value ...] | verify <issue> | diff <issue> | log <issue> <path>... | mark <issue> [digest] | sweep | drop <issue> [--force] | refresh <issue> | status | config | detect | exclude answers|config | forget answers | migrate [records] | doctor | guard | githook pre-commit|pre-push" ;;
+  *) die "usage: $self start|create <issue> <branch> [base-issue] | claim <issue> [--take | --agent] | ship|push <issue> [message] [-- <path>...] | state <issue> [key=value ...] | verify <issue> | diff <issue> | log <issue> <path>... | mark <issue> [digest] | sweep | drop <issue> [--force] | refresh <issue> | status | config | detect | exclude answers|config | forget answers | migrate [records] | doctor | guard | githook pre-commit|pre-push" ;;
 esac

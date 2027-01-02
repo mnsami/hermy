@@ -5,7 +5,7 @@ hermy is a Claude Code plugin (and its own single-plugin marketplace). There is 
 - `skills/*/SKILL.md`: nine skills (`onboard`, `next`, `start`, `ship`, `triage`, `config`, `migrate`, `drop`, `refresh`)
 - `agents/{context,simplest,implement,harden,review,security}.md`: the sub-agent briefs `start` delegates to
 - `skills/start/references/policy.md`: shared brief rules, read first by every brief
-- `skills/start/references/{cover,pr,resume,handoff,ideas}.md`: the references `start` reads on demand, each named once in its `SKILL.md` on the line carrying its condition
+- `skills/start/references/{cover,pr,resume,handoff,ideas,parallel}.md`: the references `start` reads on demand, each named once in its `SKILL.md` on the line carrying its condition
 - `bin/hermy`: the core, holding every mechanic
 - `scripts/*.sh`: Claude Code shims around the core
 - `hooks/hooks.json`: the guardrails
@@ -35,7 +35,7 @@ claude --plugin-dir . -p "/hermy:next"   # run one skill headless against the wo
 
 - **Prompts hold judgment, scripts hold mechanics.** A skill decides what to do. Any fixed command sequence lives in `bin/hermy` so it is tested once and pre-approved.
 - **Core and adapter.** `bin/hermy` is the only script that mutates. It reads no `CLAUDE_*` variable, only `HERMY_*` inputs. `scripts/issue.sh`, `config.sh` and `detect.sh` are shims that map Claude Code's environment onto those inputs and source the core. Anything Claude-specific belongs in a shim, not in `bin/hermy`.
-  - The hook verbs (`guard`, `snap`, `trip`) read one host-neutral JSON object (`paths`, `command`, `cwd`, `call`, `session`) and print at most one verdict line, `{"hermy":"ask"|"note","text":...}`. A block is exit 2 with the message on stderr.
+  - The hook verbs (`guard`, `snap`, `trip`) read one host-neutral JSON object (`paths`, `command`, `cwd`, `call`, `session`, `agent`) and print at most one verdict line, `{"hermy":"ask"|"note","text":...}`. A block is exit 2 with the message on stderr.
   - A host's shim defines `hermy_in` (payload to that object) and `hermy_out` (verdict to the host's hook output) before sourcing the core; Claude Code's are in `scripts/issue.sh`. No host payload key is in `bin/hermy`, and `selftest-core.sh` asserts it.
   - A shim whose host cannot ask sets `HERMY_ASK=0`, which turns the guard's ask into a block. `issue.sh` unsets an inherited one.
 - **Fact injection.** Each skill opens with injected `` !`bash "${CLAUDE_PLUGIN_ROOT}/scripts/<x>.sh"` `` blocks whose stdout becomes prompt text.

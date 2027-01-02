@@ -22,6 +22,7 @@ Honest mistakes:
 - An edit in the main checkout, outside `.worktrees/<issue>/`.
 - A commit or push on the default branch.
 - An edit in the worktree of an issue nobody claimed, or another session claimed.
+- A sub-agent's edit in the worktree `/hermy:start` sent another sub-agent of the session to.
 - A weakened `.hermy.yml`: a removed file, or `guard: warn` written in.
 - A shell command with a side effect it did not foresee: a new worktree, a changed `core.hooksPath`,
   a planted file a hook then trips over.
@@ -127,6 +128,9 @@ Worked examples, each checked against enforcement.md:
   recorded. Do not file it again.
 - **A shell write inside another session's worktree, or an unclaimed one.** In model, and no remote layer holds it.
   Listed under the tripwire's "Doesn't catch" ([Shell tripwire](enforcement.md#shell-tripwire)): already recorded.
+- **A sub-agent that gets past the hold on a worktree.** In model, and no remote layer holds it: a shell write there,
+  a `claim --agent` it runs itself, or a first edit in a worktree still waiting for its own sub-agent. Listed under
+  [One sub-agent per worktree](enforcement.md#one-sub-agent-per-worktree): already recorded. Do not file it again.
 - **A file-tool write of the user's git or jj config under auto mode.** In model: the edit
   guard lets files outside the project through, and auto mode loosens the prompts that would gate the write.
   Under `bypassPermissions` the same write is out of model. A Write puts

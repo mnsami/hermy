@@ -21,7 +21,7 @@ Each phase below is a [GitHub milestone](https://github.com/mnsami/hermy/milesto
 
 - **Parallel-safe** (M1): sessions and agents can't corrupt each other's work.
 - **Parallel-convenient** (M5): running several at once is pleasant, not just safe.
-- **Parallel-orchestrated**: launching and coordinating agents across issues. Out of scope; that stays with other tools, with hermy guarding underneath. Sub-agents inside one issue's stage are hermy's own (#88).
+- **Parallel-orchestrated**: `/hermy:start` with several issues runs their implement, harden and review stages at once, with sub-agents of one session, each held to its issue's worktree (#39). Coordinating agents beyond that (across sessions, machines or tools) stays with other tools, with hermy guarding underneath.
 
 ## Milestones
 
